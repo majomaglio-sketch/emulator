@@ -3,6 +3,7 @@ package com.eu.habbo.messages.incoming.rooms.users;
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.modtool.ScripterManager;
 import com.eu.habbo.habbohotel.rooms.RoomChatMessage;
+import com.eu.habbo.habbohotel.rooms.RoomChatMessageBubbles;
 import com.eu.habbo.habbohotel.rooms.RoomChatType;
 import com.eu.habbo.messages.incoming.MessageHandler;
 import com.eu.habbo.plugin.events.users.UserTalkEvent;
@@ -20,6 +21,19 @@ public class RoomUserWhisperEvent extends MessageHandler {
         RoomChatMessage chatMessage = new RoomChatMessage(this);
 
         if (chatMessage.getMessage().length() <= RoomChatMessage.MAXIMUM_LENGTH) {
+
+            if (chatMessage.getTargetGroup().equalsIgnoreCase("group")){
+
+                if(this.client.getHabbo().whisperGroupUser.isEmpty()){
+                    this.client.getHabbo().whisper("Sie haben niemanden auf Ihrer Gruppenflüsterliste!", RoomChatMessageBubbles.ALERT);
+                    return;
+                }
+
+                this.client.getHabbo().getHabboInfo().getCurrentRoom().talk(this.client.getHabbo(), chatMessage, RoomChatType.WHISPER, true);
+
+                return;
+            }
+
             if (!this.client.getHabbo().getHabboStats().allowTalk() || chatMessage.getTargetHabbo() == null)
                 return;
 

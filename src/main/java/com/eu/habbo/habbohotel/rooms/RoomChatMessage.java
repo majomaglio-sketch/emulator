@@ -37,12 +37,20 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
     private int timestamp = 0;
     private RoomChatMessageBubbles bubble;
     private Habbo targetHabbo;
+    private String targetGroup;
     private byte emotion;
 
     public RoomChatMessage(MessageHandler message) {
         if (message.packet.getMessageId() == Incoming.RoomUserWhisperEvent) {
             String data = message.packet.readString();
-            this.targetHabbo = message.client.getHabbo().getHabboInfo().getCurrentRoom().getHabbo(data.split(" ")[0]);
+            this.targetGroup = data.split(" ")[0];
+
+            if (this.targetGroup.equalsIgnoreCase("group")) {
+                String myName = message.client.getHabbo().getHabboInfo().getUsername();
+                this.targetHabbo = message.client.getHabbo().getHabboInfo().getCurrentRoom().getHabbo(myName);
+            }else{
+                this.targetHabbo = message.client.getHabbo().getHabboInfo().getCurrentRoom().getHabbo(data.split(" ")[0]);
+            }
             this.message = data.substring(data.split(" ")[0].length() + 1);
         } else {
             this.message = message.packet.readString();
@@ -167,6 +175,10 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
 
     public Habbo getTargetHabbo() {
         return this.targetHabbo;
+    }
+
+    public String getTargetGroup(){
+        return this.targetGroup;
     }
 
     public int getEmotion() {
