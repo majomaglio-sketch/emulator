@@ -220,7 +220,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
             message.appendInt(this.getEmotion());
             message.appendInt(this.getBubble().getType());
             message.appendInt(0);
-            message.appendInt(this.getMessage().length());
+            message.appendInt(txt.length());
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
         }

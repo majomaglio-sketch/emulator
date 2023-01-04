@@ -1219,14 +1219,14 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                         } else {
                             habbo.getRoomUnit().increaseIdleTimer();
 
-                            if (!this.isOwner(habbo) && habbo.getRoomUnit().getIdleTimer() >= Room.IDLE_CYCLES_KICK) {
+                            /*if (!this.isOwner(habbo) && habbo.getRoomUnit().getIdleTimer() >= Room.IDLE_CYCLES_KICK) {
                                 UserExitRoomEvent event = new UserExitRoomEvent(habbo, UserExitRoomEvent.UserExitRoomReason.KICKED_IDLE);
                                 Emulator.getPluginManager().fireEvent(event);
 
                                 if (!event.isCancelled()) {
                                     toKick.add(habbo);
                                 }
-                            }
+                            }*/
                         }
                     }
 
