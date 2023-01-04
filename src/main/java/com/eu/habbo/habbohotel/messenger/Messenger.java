@@ -154,6 +154,7 @@ public class Messenger {
         map.put(1, new THashSet<>());
         map.put(2, new THashSet<>());
         map.put(3, new THashSet<>());
+        map.put(4, new THashSet<>());
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("SELECT users.id, users.look, users.username, messenger_friendships.relation FROM messenger_friendships INNER JOIN users ON users.id = messenger_friendships.user_two_id WHERE user_one_id = ? ORDER BY RAND() LIMIT 50")) {
             statement.setInt(1, userId);

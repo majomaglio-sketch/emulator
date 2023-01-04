@@ -21,12 +21,14 @@ public class ProfileFriendsComposer extends MessageComposer {
     private final List<MessengerBuddy> lovers = new ArrayList<>();
     private final List<MessengerBuddy> friends = new ArrayList<>();
     private final List<MessengerBuddy> haters = new ArrayList<>();
+    private final List<MessengerBuddy> extra = new ArrayList<>();
     private final int userId;
 
     public ProfileFriendsComposer(THashMap<Integer, THashSet<MessengerBuddy>> map, int userId) {
         this.lovers.addAll(map.get(1));
         this.friends.addAll(map.get(2));
         this.haters.addAll(map.get(3));
+        this.extra.addAll(map.get(4));
 
         this.userId = userId;
     }
@@ -46,6 +48,9 @@ public class ProfileFriendsComposer extends MessageComposer {
                         break;
                     case 3:
                         this.haters.add(map.getValue());
+                        break;
+                    case 4:
+                        this.extra.add(map.getValue());
                         break;
                 }
             }
@@ -71,6 +76,9 @@ public class ProfileFriendsComposer extends MessageComposer {
                 total++;
 
             if (!this.haters.isEmpty())
+                total++;
+
+            if (!this.extra.isEmpty())
                 total++;
 
             this.response.appendInt(total);
@@ -102,6 +110,15 @@ public class ProfileFriendsComposer extends MessageComposer {
                 this.response.appendInt(this.haters.get(hatersIndex).getId());
                 this.response.appendString(this.haters.get(hatersIndex).getUsername());
                 this.response.appendString(this.haters.get(hatersIndex).getLook());
+            }
+
+            if (!this.extra.isEmpty()) {
+                int poopsIndex = random.nextInt(this.extra.size());
+                this.response.appendInt(4);
+                this.response.appendInt(this.extra.size());
+                this.response.appendInt(this.extra.get(poopsIndex).getId());
+                this.response.appendString(this.extra.get(poopsIndex).getUsername());
+                this.response.appendString(this.extra.get(poopsIndex).getLook());
             }
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
