@@ -154,6 +154,7 @@ public class Incoming {
     public static final int RequestPublicRoomsEvent = 1229;
     public static final int RequestResolutionEvent = 359;
     public static final int RequestInventoryItemsEvent = 3150;
+    public static final int DeleteFurniEvent = 2023;
     public static final int ModToolRoomAlertEvent = 3842;
     public static final int WiredEffectSaveDataEvent = 2281;
     public static final int WiredApplySetConditionsEvent = 3373;
