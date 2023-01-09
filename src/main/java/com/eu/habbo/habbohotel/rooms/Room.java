@@ -213,6 +213,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     private TraxManager traxManager;
     private boolean cycleOdd;
     private long cycleTimestamp;
+    private Map<String, Object> attributes;
 
     public Room(ResultSet set) throws SQLException {
         this.id = set.getInt("id");
@@ -256,6 +257,8 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         this.hideWired = set.getString("hidewired").equals("1");
 
         this.bannedHabbos = new TIntObjectHashMap<>();
+
+        this.attributes = new HashMap<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("SELECT * FROM room_promotions WHERE room_id = ? AND end_timestamp > ? LIMIT 1")) {
             if (this.promoted) {
@@ -1835,6 +1838,26 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
     public void setWallSize(int wallSize) {
         this.wallSize = wallSize;
+    }
+
+    public void setAttribute(String attributeKey, Object attributeValue){
+        if (this.attributes.containsKey(attributeKey)){
+
+        }
+
+        this.attributes.put(attributeKey, attributeValue);
+    }
+
+    public Object getAttribute(String attributeKey){
+        return this.attributes.get(attributeKey);
+    }
+
+    public Boolean hasAttribute(String attributeKey){
+        return this.attributes.containsKey(attributeKey);
+    }
+
+    public void removeAttribute(String attributeKey){
+        this.attributes.remove(attributeKey);
     }
 
     public int getWallHeight() {
