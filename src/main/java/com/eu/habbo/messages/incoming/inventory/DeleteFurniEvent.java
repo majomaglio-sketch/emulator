@@ -30,7 +30,9 @@ public class DeleteFurniEvent extends MessageHandler {
 
                this.client.getHabbo().getClient().sendResponse(new InventoryRefreshComposer());
                this.client.getHabbo().getClient().sendResponse(new InventoryItemsComposer(0, 1, this.client.getHabbo().getClient().getHabbo().getInventory().getItemsComponent().getItems()));
-           } catch (SQLException ignored) {}
+           } catch (SQLException e) {
+               System.out.println(e.getMessage());
+           }
        }
     }
 }

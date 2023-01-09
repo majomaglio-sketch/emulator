@@ -33,7 +33,7 @@ public class EventCommand extends Command {
                 codes.put("TIME", Emulator.getDate().toString());
                 codes.put("MESSAGE", message.toString());
 
-                ServerMessage msg = new BubbleAlertComposer("hotel.event", codes).compose();
+                ServerMessage msg = new BubbleAlertComposer("hotelevent", codes).compose();
 
                 for (Map.Entry<Integer, Habbo> set : Emulator.getGameEnvironment().getHabboManager().getOnlineHabbos().entrySet()) {
                     Habbo habbo = set.getValue();
