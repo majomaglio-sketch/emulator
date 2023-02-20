@@ -93,9 +93,9 @@ public class InteractionBattleBanzaiTile extends HabboItem {
 
     @Override
     public boolean canStackAt(Room room, List<Pair<RoomTile, THashSet<HabboItem>>> itemsAtLocation) {
-        for (Pair<RoomTile, THashSet<HabboItem>> set : itemsAtLocation) {
+        /*for (Pair<RoomTile, THashSet<HabboItem>> set : itemsAtLocation) {
             if (set.getValue() != null && !set.getValue().isEmpty()) return false;
-        }
+        }*/
 
         return super.canStackAt(room, itemsAtLocation);
     }

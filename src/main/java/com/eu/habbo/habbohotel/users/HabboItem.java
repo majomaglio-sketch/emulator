@@ -59,6 +59,7 @@ public abstract class HabboItem implements Runnable, IEventTriggers {
     private boolean needsUpdate = false;
     private boolean needsDelete = false;
     private boolean isFromGift = false;
+    private String customdata;
 
     public HabboItem(ResultSet set, Item baseItem) throws SQLException {
         this.id = set.getInt("id");
@@ -77,6 +78,8 @@ public abstract class HabboItem implements Runnable, IEventTriggers {
             this.limitedStack = Integer.parseInt(set.getString("limited_data").split(":")[0]);
             this.limitedSells = Integer.parseInt(set.getString("limited_data").split(":")[1]);
         }
+
+        this.customdata = set.getString("custom_data").isEmpty() ? "" : set.getString("custom_data");
     }
 
     public HabboItem(int id, int userId, Item item, String extradata, int limitedStack, int limitedSells) {
@@ -92,6 +95,7 @@ public abstract class HabboItem implements Runnable, IEventTriggers {
         this.extradata = extradata.isEmpty() ? "0" : extradata;
         this.limitedSells = limitedSells;
         this.limitedStack = limitedStack;
+        this.customdata = "";
     }
 
     public static RoomTile getSquareInFront(RoomLayout roomLayout, HabboItem item) {
@@ -509,6 +513,14 @@ public abstract class HabboItem implements Runnable, IEventTriggers {
 
     public void setFromGift(boolean fromGift) {
         isFromGift = fromGift;
+    }
+
+    public String getCustomData(){
+        return this.customdata;
+    }
+
+    public void setCustomData(String customDate) {
+        this.customdata = customDate;
     }
 
     public boolean invalidatesToRoomKick() { return false; }

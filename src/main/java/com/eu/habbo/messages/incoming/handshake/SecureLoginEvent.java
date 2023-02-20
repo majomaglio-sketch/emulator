@@ -195,6 +195,26 @@ public class SecureLoginEvent extends MessageHandler {
                     return;
                 }
 
+                //Herzen
+                if(habbo.getHabboInfo().getCurrencyAmount(104) < 0){    
+                    habbo.givePoints(104, Integer.parseInt(String.valueOf(habbo.getHabboInfo().getCurrencyAmount(104)).replace("-", "")));
+                }
+
+                //Diamonds
+                if(habbo.getHabboInfo().getCurrencyAmount(5) < 0){    
+                    habbo.givePoints(5, Integer.parseInt(String.valueOf(habbo.getHabboInfo().getCurrencyAmount(5)).replace("-", "")));
+                }
+
+                //Credits
+                if(habbo.getHabboInfo().getCredits() < 0){
+                    habbo.giveCredits(Integer.parseInt(String.valueOf(habbo.getHabboInfo().getCredits()).replace("-", "")));
+                }
+
+                //Duckets
+                if(habbo.getHabboInfo().getPixels() < 0){
+                    habbo.givePixels(Integer.parseInt(String.valueOf(habbo.getHabboInfo().getPixels()).replace("-", "")));
+                }
+
                 if (Emulator.getConfig().getBoolean("hotel.welcome.alert.enabled")) {
                     final Habbo finalHabbo = habbo;
                     Emulator.getThreading().run(() -> {

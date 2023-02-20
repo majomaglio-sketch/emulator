@@ -661,4 +661,36 @@ public class RoomLayout {
 
         return pointList;
     }
+
+    public synchronized int fixTiles() {
+        int fixedTiles = 0;
+        String[] modelTemp = this.heightmap.replace("\n", "").split(Character.toString('\r'));
+
+        for (int x = 0; x < this.mapSizeX; x++) {
+            for (int y = 0; y < this.mapSizeY; y++){
+                RoomTile tile = this.roomTiles[x][y];
+
+                if ( tile != null ) {
+                    String square = modelTemp[y].substring(x, x + 1).trim().toLowerCase();
+
+                    if (!square.equalsIgnoreCase("x")) {
+                        RoomTileState oldState = tile.getState();
+                        double oldHeight = tile.getStackHeight();
+                        tile.setState(RoomTileState.OPEN);
+                        double tile_height = this.room.getStackHeight(tile.x, tile.y, false);
+                        tile.setStackHeight(tile_height);
+                        tile.setState(this.room.calculateTileState(tile));
+
+                        if (oldState != tile.getState() || oldHeight != tile.getStackHeight())
+                            fixedTiles++;
+                    }
+
+                    if (tile.removeBuggedUnits())
+                        fixedTiles++;
+                }
+            }
+        }
+
+        return fixedTiles;
+    }
 }

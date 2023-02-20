@@ -25,6 +25,7 @@ import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetBreedingNes
 import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetDrink;
 import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetFood;
 import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredBlob;
+import com.eu.habbo.habbohotel.items.interactions.wired.triggers.custom.WiredTriggerHabbosCollide;
 import com.eu.habbo.habbohotel.messenger.MessengerBuddy;
 import com.eu.habbo.habbohotel.permissions.Permission;
 import com.eu.habbo.habbohotel.pets.Pet;
@@ -567,7 +568,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         this.sendComposer(new UpdateStackHeightComposer(this, tiles).compose());
     }
 
-    private RoomTileState calculateTileState(RoomTile tile) {
+    public RoomTileState calculateTileState(RoomTile tile) {
         return this.calculateTileState(tile, null);
     }
 
@@ -1205,6 +1206,32 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                         if (habbo.getRoomUnit().kickCount >= 5) {
                             this.scheduledTasks.add(() -> Emulator.getGameEnvironment().getRoomManager().leaveRoom(habbo, room));
                             continue;
+                        }
+                    }
+
+                    RoomTile collisionCheck;
+
+                    switch (habbo.getRoomUnit().getBodyRotation().getValue()){
+                        case 4:
+                            collisionCheck = this.getLayout().getTile(habbo.getRoomUnit().getX(), (short) (habbo.getRoomUnit().getY() + 1));
+                            break;
+                        case 0:
+                            collisionCheck = this.getLayout().getTile(habbo.getRoomUnit().getX(), (short) (habbo.getRoomUnit().getY() - 1));
+                            break;
+                        case 6:
+                            collisionCheck = this.getLayout().getTile((short) (habbo.getRoomUnit().getX() - 1), habbo.getRoomUnit().getY());
+                            break;
+                        default:
+                            collisionCheck = this.getLayout().getTile((short) (habbo.getRoomUnit().getX() + 1), habbo.getRoomUnit().getY());
+                            break;
+                    }
+
+                    RoomTile collisionTile = collisionCheck;
+                    if(collisionTile != null) {
+                        for (RoomUnit c : collisionTile.getUnits()) {
+                            if (c.getCurrentLocation().touching(habbo.getRoomUnit().getCurrentLocation()) && c != habbo.getRoomUnit()){
+                                WiredHandler.handleCustomTrigger(WiredTriggerHabbosCollide.class, c, room, new Object[]{c});
+                            }
                         }
                     }
 

@@ -213,4 +213,36 @@ public class RoomTile {
     public boolean unitIsOnFurniOnTile(RoomUnit unit, Item item) {
         return (unit.getX() >= this.x && unit.getX() < this.x + item.getLength()) && (unit.getY() >= this.y && unit.getY() < this.y + item.getWidth());
     }
+
+    public boolean touching(RoomTile tile){
+        if (!(Math.abs(this.x - tile.x) > 1 || Math.abs(this.y - tile.y) > 1)) {
+            return true;
+        }
+
+        return this.x == tile.x && this.y == tile.x;
+
+    }
+
+    public boolean removeBuggedUnits()
+    {
+        boolean tileFixed = false;
+
+        List<RoomUnit> tileUnits = this.getUnits();
+        List<RoomUnit> buggedUnits = new ArrayList<>();
+
+        for (RoomUnit roomUnit : tileUnits) {
+            RoomTile currentTile = roomUnit.getCurrentLocation();
+
+            if (currentTile.x != this.x || currentTile.y != this.y || currentTile.z != this.z) {
+                tileFixed = true;
+                buggedUnits.add( roomUnit );
+            }
+        }
+
+        for (RoomUnit buggedUnit : buggedUnits) {
+            this.removeUnit(buggedUnit);
+        }
+
+        return tileFixed;
+    }
 }
