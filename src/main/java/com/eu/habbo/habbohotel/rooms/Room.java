@@ -24,6 +24,7 @@ import com.eu.habbo.habbohotel.items.interactions.pets.InteractionNest;
 import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetBreedingNest;
 import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetDrink;
 import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetFood;
+import com.eu.habbo.habbohotel.items.interactions.wired.effects.WiredEffectGiveScore;
 import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredBlob;
 import com.eu.habbo.habbohotel.items.interactions.wired.triggers.custom.WiredTriggerHabbosCollide;
 import com.eu.habbo.habbohotel.messenger.MessengerBuddy;
@@ -4541,6 +4542,14 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         
         rotation %= 8;
         if (this.hasRights(habbo) || this.getGuildRightLevel(habbo).isEqualOrGreaterThan(RoomRightLevels.GUILD_RIGHTS) || habbo.hasPermission(Permission.ACC_MOVEROTATE)) {
+            if (item.getBaseItem().getInteractionType().getType() == WiredEffectGiveScore.class){
+                Integer items = (int) this.getFloorItems().stream().filter(x -> x.getBaseItem().getInteractionType().getType() == WiredEffectGiveScore.class).count();
+
+                if(items != null && items > 1){
+                     return FurnitureMovementError.MAX_ITEMS;
+                }
+             }
+             
             return FurnitureMovementError.NONE;
         }
 

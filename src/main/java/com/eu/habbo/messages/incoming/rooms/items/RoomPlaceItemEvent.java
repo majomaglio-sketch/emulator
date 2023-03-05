@@ -2,6 +2,7 @@ package com.eu.habbo.messages.incoming.rooms.items;
 
 import com.eu.habbo.habbohotel.items.FurnitureType;
 import com.eu.habbo.habbohotel.items.interactions.*;
+import com.eu.habbo.habbohotel.items.interactions.wired.effects.WiredEffectGiveScore;
 import com.eu.habbo.habbohotel.modtool.ScripterManager;
 import com.eu.habbo.habbohotel.rooms.*;
 import com.eu.habbo.habbohotel.users.HabboItem;
@@ -51,6 +52,15 @@ public class RoomPlaceItemEvent extends MessageHandler {
             this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, FurnitureMovementError.MAX_SOUNDFURNI.errorCode));
             return;
         }
+
+        if (item.getBaseItem().getInteractionType().getType().getName().equalsIgnoreCase("wf_act_give_score")){
+           Integer xd = (int) room.getFloorItems().stream().filter(x -> x.getBaseItem().getInteractionType().getName().equals(item.getBaseItem().getInteractionType().getName())).count();
+           System.out.println("xd");
+           if(xd != null && xd > 1){
+                return;
+           }
+        }
+        
 
         if (item.getBaseItem().getType() == FurnitureType.FLOOR) {
             short x = Short.parseShort(values[1]);
