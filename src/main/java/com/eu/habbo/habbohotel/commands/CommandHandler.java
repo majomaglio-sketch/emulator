@@ -295,6 +295,8 @@ public class CommandHandler {
         addCommand(new SoftKickCommand());
         addCommand(new SubscriptionCommand());
         addCommand(new WhisperGroupCommand());
+        addCommand(new HidePyramidCommand());
+        addCommand(new GameModeCommand());
 
         addCommand(new TestCommand());
     }

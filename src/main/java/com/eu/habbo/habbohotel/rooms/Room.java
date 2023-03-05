@@ -76,6 +76,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.awt.*;
+import java.io.Console;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -200,6 +201,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     private volatile boolean moveDiagonally;
     private volatile boolean jukeboxActive;
     private volatile boolean hideWired;
+    private volatile boolean hidePyramid;
     private RoomPromotion promotion;
     private volatile boolean needsUpdate;
     private volatile boolean loaded;
@@ -257,6 +259,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         this.promoted = set.getString("promoted").equals("1");
         this.jukeboxActive = set.getString("jukebox_active").equals("1");
         this.hideWired = set.getString("hidewired").equals("1");
+        this.hidePyramid = set.getString("hidepyramid").equals("1");
 
         this.bannedHabbos = new TIntObjectHashMap<>();
 
@@ -1085,7 +1088,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
     public void save() {
         if (this.needsUpdate) {
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE rooms SET name = ?, description = ?, password = ?, state = ?, users_max = ?, category = ?, score = ?, paper_floor = ?, paper_wall = ?, paper_landscape = ?, thickness_wall = ?, wall_height = ?, thickness_floor = ?, moodlight_data = ?, tags = ?, allow_other_pets = ?, allow_other_pets_eat = ?, allow_walkthrough = ?, allow_hidewall = ?, chat_mode = ?, chat_weight = ?, chat_speed = ?, chat_hearing_distance = ?, chat_protection =?, who_can_mute = ?, who_can_kick = ?, who_can_ban = ?, poll_id = ?, guild_id = ?, roller_speed = ?, override_model = ?, is_staff_picked = ?, promoted = ?, trade_mode = ?, move_diagonally = ?, owner_id = ?, owner_name = ?, jukebox_active = ?, hidewired = ? WHERE id = ?")) {
+            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE rooms SET name = ?, description = ?, password = ?, state = ?, users_max = ?, category = ?, score = ?, paper_floor = ?, paper_wall = ?, paper_landscape = ?, thickness_wall = ?, wall_height = ?, thickness_floor = ?, moodlight_data = ?, tags = ?, allow_other_pets = ?, allow_other_pets_eat = ?, allow_walkthrough = ?, allow_hidewall = ?, chat_mode = ?, chat_weight = ?, chat_speed = ?, chat_hearing_distance = ?, chat_protection =?, who_can_mute = ?, who_can_kick = ?, who_can_ban = ?, poll_id = ?, guild_id = ?, roller_speed = ?, override_model = ?, is_staff_picked = ?, promoted = ?, trade_mode = ?, move_diagonally = ?, owner_id = ?, owner_name = ?, jukebox_active = ?, hidewired = ?, hidepyramid = ? WHERE id = ?")) {
                 statement.setString(1, this.name);
                 statement.setString(2, this.description);
                 statement.setString(3, this.password);
@@ -1134,7 +1137,8 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                 statement.setString(37, this.ownerName);
                 statement.setString(38, this.jukeboxActive ? "1" : "0");
                 statement.setString(39, this.hideWired ? "1" : "0");
-                statement.setInt(40, this.id);
+                statement.setString(40, this.hidePyramid ? "1" : "0");
+                statement.setInt(41, this.id);
                 statement.executeUpdate();
                 this.needsUpdate = false;
             } catch (SQLException e) {
@@ -4528,6 +4532,34 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
             this.sendComposer(new RoomFloorItemsComposer(this.furniOwnerNames, this.roomSpecialTypes.getEffects()).compose());
             this.sendComposer(new RoomFloorItemsComposer(this.furniOwnerNames, this.roomSpecialTypes.getConditions()).compose());
             this.sendComposer(new RoomFloorItemsComposer(this.furniOwnerNames, this.roomSpecialTypes.getExtras()).compose());
+        }
+    }
+
+    public boolean isHidePyramid() {
+        return this.hidePyramid;
+    }
+
+    public void setHidePyramid(boolean hidePyramid) {
+        this.hidePyramid = hidePyramid;
+
+        if (this.hidePyramid) {
+            for (HabboItem item : this.getFloorItems()) {
+                if(item.getBaseItem().getFullName().equalsIgnoreCase("pyramid")){
+                    this.sendComposer(new RemoveFloorItemComposer(item).compose());
+                }
+                
+            }
+        } else {
+            THashSet<HabboItem> pyramids = new THashSet<>();
+
+            for (HabboItem item : this.getFloorItems()) {
+                if(item.getBaseItem().getFullName().equalsIgnoreCase("pyramid")){
+                    pyramids.add(item);
+                }
+                
+            }
+
+            if(!pyramids.isEmpty()) this.sendComposer(new RoomFloorItemsComposer(this.furniOwnerNames, pyramids).compose());
         }
     }
 

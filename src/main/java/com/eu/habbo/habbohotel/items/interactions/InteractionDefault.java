@@ -191,6 +191,8 @@ public class InteractionDefault extends HabboItem {
     }
 
     public boolean canToggle(Habbo habbo, Room room) {
+        if (habbo.getHabboStats().gameMode) return false;
+        
         if (room.hasRights(habbo)) return true;
 
         if (!habbo.getHabboStats().isRentingSpace()) return false;
