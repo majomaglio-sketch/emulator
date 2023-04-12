@@ -540,6 +540,10 @@ public class Pet implements ISerialize, Runnable {
             this.gestureTickTimeout = Emulator.getIntUnixTimestamp();
             AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("PetLevelUp"));
             this.room.sendComposer(new PetLevelUpdatedComposer(this).compose());
+
+            if(this.getPetData().getType() == 31){
+                AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("HaloompaLevelUp"));
+            }
         }
 
 

@@ -317,6 +317,7 @@ public class PacketManager {
         this.registerHandler(Incoming.ConfirmChangeNameEvent, ConfirmChangeNameEvent.class);
         this.registerHandler(Incoming.ChangeChatBubbleEvent, ChangeChatBubbleEvent.class);
         this.registerHandler(Incoming.UpdateUIFlagsEvent, UpdateUIFlagsEvent.class);
+        this.registerHandler(Incoming.SaveAllowEmojisEvent, SaveAllowEmojisEvent.class);
     }
 
     private void registerNavigator() throws Exception {

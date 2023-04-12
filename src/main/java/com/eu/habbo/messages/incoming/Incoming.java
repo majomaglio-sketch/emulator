@@ -248,6 +248,7 @@ public class Incoming {
     public static final int SavePreferOldChatEvent = 1262;
     public static final int SaveIgnoreRoomInvitesEvent = 1086;
     public static final int SaveBlockCameraFollowEvent = 1461;
+    public static final int SaveAllowEmojisEvent = 1462;
     public static final int RoomMuteEvent = 3637;
     public static final int RequestRoomWordFilterEvent = 1911;
     public static final int RoomWordFilterModifyEvent = 3001;

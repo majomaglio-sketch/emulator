@@ -1,14 +1,20 @@
 package com.eu.habbo.habbohotel.items.interactions;
 
+import com.eu.habbo.Emulator;
+import com.eu.habbo.habbohotel.achievements.AchievementManager;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.items.ICycleable;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.pets.HorsePet;
 import com.eu.habbo.habbohotel.pets.Pet;
+import com.eu.habbo.habbohotel.pets.PetTasks;
+import com.eu.habbo.habbohotel.pets.RideablePet;
 import com.eu.habbo.habbohotel.rooms.*;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.messages.ServerMessage;
+import com.eu.habbo.threading.runnables.HabboItemNewState;
+
 import gnu.trove.set.hash.THashSet;
 
 import java.sql.ResultSet;
@@ -56,7 +62,11 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
 
     @Override
     public void onWalk(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
-        /*Pet pet = room.getPet(roomUnit);
+        Habbo habbo = room.getHabbo(roomUnit);
+
+        if(habbo == null) return;
+
+        Pet pet = room.getPet(habbo.getHabboInfo().getRiding().getRoomUnit());
 
         if (pet instanceof HorsePet && ((HorsePet) pet).getRider() != null) {
             if (pet.getTask() != null && pet.getTask().equals(PetTasks.RIDE)) {
@@ -77,21 +87,27 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
 
                     AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("HorseConsecutiveJumpsCount"));
                     AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("HorseJumping"));
+
+                    if(room.getOwnerId() == habbo.getHabboInfo().getId()){
+                        AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomHorseJumpCount"));
+                    }
                 }
 
                 room.updateItemState(this);
             }
-        }*/
+        }
     }
 
     @Override
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
-        super.onWalkOn(roomUnit, room, objects);
-
         Habbo habbo = room.getHabbo(roomUnit);
 
-        if (habbo == null) {
-            Pet pet = room.getPet(roomUnit);
+        if(habbo == null) return;
+
+        Pet pet = room.getPet(habbo.getHabboInfo().getRiding().getRoomUnit());
+
+        if (pet != null) {
+
 
             if (pet instanceof HorsePet && ((HorsePet) pet).getRider() != null) {
                 if (roomUnit.getBodyRotation().getValue() % 2 == 0) {
@@ -119,8 +135,8 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
 
         Habbo habbo = room.getHabbo(roomUnit);
 
-        if (habbo == null) {
-            Pet pet = room.getPet(roomUnit);
+        if (habbo != null) {
+            Pet pet = habbo.getHabboInfo().getRiding();
 
             if (pet instanceof HorsePet && ((HorsePet) pet).getRider() != null) {
                 pet.getRoomUnit().removeStatus(RoomUnitStatus.JUMP);
@@ -160,14 +176,6 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
     }
 
     @Override
-    public RoomTileState getOverrideTileState(RoomTile tile, Room room) {
-        if(this.middleTiles.contains(tile))
-            return RoomTileState.BLOCKED;
-
-        return null;
-    }
-
-    @Override
     public void cycle(Room room) {
         if(this.middleTiles.size() == 0) {
             this.calculateMiddleTiles(room);
@@ -175,10 +183,6 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
 
         for(RoomTile tile : this.middleTiles) {
             for(RoomUnit unit : tile.getUnits()) {
-                if(unit.getPath().size() == 0 && !unit.hasStatus(RoomUnitStatus.MOVE)) {
-                    if(unit.getBodyRotation().getValue() != this.getRotation() && Objects.requireNonNull(unit.getBodyRotation().getOpposite()).getValue() != this.getRotation())
-                        continue;
-
                     RoomTile tileInfront = room.getLayout().getTileInFront(unit.getCurrentLocation(), unit.getBodyRotation().getValue());
                     if(tileInfront.state != RoomTileState.INVALID && tileInfront.state != RoomTileState.BLOCKED && room.getRoomUnitsAt(tileInfront).size() == 0) {
                         unit.setGoalLocation(tileInfront);
@@ -189,7 +193,6 @@ public class InteractionObstacle extends HabboItem implements ICycleable {
                             unit.setGoalLocation(tileBehind);
                         }
                     }
-                }
             }
         }
     }

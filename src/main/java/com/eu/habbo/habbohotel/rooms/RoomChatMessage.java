@@ -208,7 +208,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
             message.appendInt(this.roomUnitId);
             String txt = this.getMessage();
 
-            if (this.habbo != null){
+            if (this.habbo != null && this.habbo.getHabboStats().allowEmojis){
                 for (Emoji emoji : Emulator.getGameEnvironment().getEmojiManager().getEmojis()){
                     if (this.getMessage().equalsIgnoreCase(emoji.getKey())){
                         txt = Emulator.getConfig().getValue("emojis.url") + "/emoji" + emoji.getId()+ ".png";

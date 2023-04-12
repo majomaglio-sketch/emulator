@@ -675,7 +675,7 @@ public class RoomManager {
             habbo.getClient().sendResponse(new RoomPromotionMessageComposer(null, null));
         }
 
-        if (room.getOwnerId() != habbo.getHabboInfo().getId() && !habbo.getHabboStats().visitedRoom(room.getId())) {
+        if (room.getOwnerId() != habbo.getHabboInfo().getId()) {
             AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomEntry"));
         }
     }
@@ -944,6 +944,7 @@ public class RoomManager {
         if (habbo.getHabboInfo().getCurrentRoom() != null && habbo.getHabboInfo().getCurrentRoom() == room) {
             habbo.getRoomUnit().setPathFinderRoom(null);
 
+            habbo.getHabboStats().dicePoints.clear();
             this.logExit(habbo);
             room.removeHabbo(habbo, true);
 

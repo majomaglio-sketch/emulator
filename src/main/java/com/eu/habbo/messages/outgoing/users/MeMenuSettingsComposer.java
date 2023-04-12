@@ -23,6 +23,7 @@ public class MeMenuSettingsComposer extends MessageComposer {
         this.response.appendBoolean(this.habbo.getHabboStats().blockCameraFollow);
         this.response.appendInt(this.habbo.getHabboStats().uiFlags);
         this.response.appendInt(this.habbo.getHabboStats().chatColor.getType());
+        this.response.appendBoolean(this.habbo.getHabboStats().allowEmojis);
         return this.response;
     }
 }

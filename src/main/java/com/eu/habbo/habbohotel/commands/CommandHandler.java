@@ -297,6 +297,8 @@ public class CommandHandler {
         addCommand(new WhisperGroupCommand());
         addCommand(new HidePyramidCommand());
         addCommand(new GameModeCommand());
+        addCommand(new EmojiCommand());
+        addCommand(new WelcomeCommand());
 
         addCommand(new TestCommand());
     }
