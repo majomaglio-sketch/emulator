@@ -71,7 +71,7 @@ public class CommandHandler {
                 if (parts.length >= 1) {
                     for (Command command : commands.values()) {
                         for (String s : command.keys) {
-                            if (s.toLowerCase().equals(parts[0].toLowerCase())) {
+                            if (s.equalsIgnoreCase(parts[0])) {
                                 boolean succes = false;
                                 if (command.permission == null || gameClient.getHabbo().hasPermission(command.permission, gameClient.getHabbo().getHabboInfo().getCurrentRoom() != null && (gameClient.getHabbo().getHabboInfo().getCurrentRoom().hasRights(gameClient.getHabbo())) || gameClient.getHabbo().hasPermission(Permission.ACC_PLACEFURNI) || (gameClient.getHabbo().getHabboInfo().getCurrentRoom() != null && gameClient.getHabbo().getHabboInfo().getCurrentRoom().getGuildId() > 0 && gameClient.getHabbo().getHabboInfo().getCurrentRoom().getGuildRightLevel(gameClient.getHabbo()).isEqualOrGreaterThan(RoomRightLevels.GUILD_RIGHTS)))) {
                                     try {
@@ -126,32 +126,30 @@ public class CommandHandler {
 
                         Pet pet = petIterator.value();
 
-                        if (pet != null) {
-                            if (pet.getName().equalsIgnoreCase(args[0])) {
-                                StringBuilder s = new StringBuilder();
+                        if (pet != null && pet.getName().equalsIgnoreCase(args[0])) {
+                            StringBuilder s = new StringBuilder();
 
-                                for (int i = 1; i < args.length; i++) {
-                                    s.append(args[i]).append(" ");
-                                }
+                            for (int i = 1; i < args.length; i++) {
+                                s.append(args[i]).append(" ");
+                            }
 
-                                s = new StringBuilder(s.substring(0, s.length() - 1));
+                            s = new StringBuilder(s.substring(0, s.length() - 1));
 
-                                for (PetCommand command : pet.getPetData().getPetCommands()) {
-                                    if (command.key.equalsIgnoreCase(s.toString())) {
-                                        if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) {
-                                            if (((RideablePet) pet).getRider().getHabboInfo().getId() == gameClient.getHabbo().getHabboInfo().getId()) {
-                                                ((RideablePet) pet).getRider().getHabboInfo().dismountPet();
-                                            }
-                                            break;
+                            for (PetCommand command : pet.getPetData().getPetCommands()) {
+                                if (command.getKey().equalsIgnoreCase(s.toString())) {
+                                    /*if (pet instanceof RideablePet rideablePet && ((RideablePet) pet).getRider() != null) {
+                                        if (rideablePet.getRider().getHabboInfo().getId() == gameClient.getHabbo().getHabboInfo().getId()) {
+                                            rideablePet.getRider().getHabboInfo().dismountPet();
                                         }
-
-                                        if (command.level <= pet.getLevel())
-                                            pet.handleCommand(command, gameClient.getHabbo(), args);
-                                        else
-                                            pet.say(pet.getPetData().randomVocal(PetVocalsType.UNKNOWN_COMMAND));
-
                                         break;
-                                    }
+                                    }*/
+
+                                    if (command.getLevel() <= pet.getLevel())
+                                        pet.handleCommand(command, gameClient.getHabbo(), args);
+                                    else
+                                        pet.say(pet.getPetData().randomVocal(PetVocalsType.UNKNOWN_COMMAND));
+
+                                    break;
                                 }
                             }
                         }

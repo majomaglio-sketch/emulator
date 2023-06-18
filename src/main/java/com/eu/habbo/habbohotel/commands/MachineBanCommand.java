@@ -1,5 +1,7 @@
 package com.eu.habbo.habbohotel.commands;
 
+import java.util.Map;
+
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.modtool.ModToolBanType;
@@ -55,6 +57,11 @@ public class MachineBanCommand extends Command {
         }
 
         gameClient.getHabbo().whisper(Emulator.getTexts().getValue("commands.succes.cmd_machine_ban").replace("%count%", count + ""), RoomChatMessageBubbles.ALERT);
+
+        for (Map.Entry<Integer, Habbo> set : Emulator.getGameEnvironment().getHabboManager().getOnlineHabbos().entrySet()) {
+            Habbo h = set.getValue();
+            Emulator.sendBubble(h, habbo.getUsername() + " wurde gebannt");
+        }
 
         return true;
     }

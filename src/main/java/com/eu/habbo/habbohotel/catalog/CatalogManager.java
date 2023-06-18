@@ -177,6 +177,9 @@ public class CatalogManager {
                     case mad_money:
                         this.put(layout.name().toLowerCase(), MadMoneyLayout.class);
                         break;
+                    case rooms_sales:
+                        this.put(layout.name().toLowerCase(), RoomSalesLayout.class);
+                        break;
                     case default_3x3:
                     default:
                         this.put("default_3x3", Default_3x3Layout.class);
@@ -806,7 +809,6 @@ public class CatalogManager {
 
 
     public void purchaseItem(CatalogPage page, CatalogItem item, Habbo habbo, int amount, String extradata, boolean free) {
-        Item cBaseItem = null;
 
         if (item == null || habbo.getHabboStats().isPurchasingFurniture) {
             habbo.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());

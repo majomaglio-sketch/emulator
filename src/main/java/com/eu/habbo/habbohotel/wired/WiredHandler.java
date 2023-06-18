@@ -9,6 +9,7 @@ import com.eu.habbo.habbohotel.items.interactions.InteractionWiredExtra;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredTrigger;
 import com.eu.habbo.habbohotel.items.interactions.wired.WiredTriggerReset;
 import com.eu.habbo.habbohotel.items.interactions.wired.effects.WiredEffectGiveReward;
+import com.eu.habbo.habbohotel.items.interactions.wired.effects.WiredEffectTeleport;
 import com.eu.habbo.habbohotel.items.interactions.wired.effects.WiredEffectTriggerStacks;
 import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraRandom;
 import com.eu.habbo.habbohotel.items.interactions.wired.extra.WiredExtraUnseen;
@@ -94,7 +95,7 @@ public class WiredHandler {
         }
 
         for (InteractionWiredEffect effect : effectsToExecute) {
-            triggerEffect(effect, roomUnit, room, stuff, millis);
+            triggerEffect(effect, roomUnit, room, stuff, millis, triggerType);
         }
 
         return talked;
@@ -139,7 +140,7 @@ public class WiredHandler {
         }
 
         for (InteractionWiredEffect effect : effectsToExecute) {
-            triggerEffect(effect, roomUnit, room, stuff, millis);
+            triggerEffect(effect, roomUnit, room, stuff, millis, null);
         }
 
         return effectsToExecute.size() > 0;
@@ -151,7 +152,7 @@ public class WiredHandler {
 
         if(handle(trigger, roomUnit, room, stuff, effectsToExecute)) {
             for (InteractionWiredEffect effect : effectsToExecute) {
-                triggerEffect(effect, roomUnit, room, stuff, millis);
+                triggerEffect(effect, roomUnit, room, stuff, millis, trigger.getType());
             }
             return true;
         }
@@ -228,7 +229,7 @@ public class WiredHandler {
         return false;
     }
 
-    private static boolean triggerEffect(InteractionWiredEffect effect, RoomUnit roomUnit, Room room, Object[] stuff, long millis) {
+    private static boolean triggerEffect(InteractionWiredEffect effect, RoomUnit roomUnit, Room room, Object[] stuff, long millis, WiredTriggerType triggerType) {
         boolean executed = false;
         if (effect != null && (effect.canExecute(millis) || (roomUnit != null && effect.requiresTriggeringUser() && Emulator.getConfig().getBoolean("wired.custom.enabled", false) && effect.userCanExecute(roomUnit.getId(), millis)))) {
             executed = true;
@@ -236,6 +237,12 @@ public class WiredHandler {
                 Emulator.getThreading().run(() -> {
                     if (room.isLoaded()) {
                         try {
+                            if(effect instanceof InteractionWiredEffect){
+                                if(effect != null && effect.getType().equals(WiredEffectType.TELEPORT)){
+                                    effect.setTriggerType(triggerType);
+                                }
+                            }
+
                             if (!effect.execute(roomUnit, room, stuff)) return;
                             effect.setCooldown(millis);
                         } catch (Exception e) {
@@ -266,7 +273,7 @@ public class WiredHandler {
                 long millis = room.getCycleTimestamp();
                 for (final HabboItem item : items) {
                     if (item instanceof InteractionWiredEffect && !(item instanceof WiredEffectTriggerStacks)) {
-                        triggerEffect((InteractionWiredEffect) item, roomUnit, room, stuff, millis);
+                        triggerEffect((InteractionWiredEffect) item, roomUnit, room, stuff, millis, null);
                         ((InteractionWiredEffect) item).setCooldown(millis);
                     }
                 }

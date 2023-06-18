@@ -13,7 +13,7 @@ import com.eu.habbo.habbohotel.rooms.RoomUnit;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
 import com.eu.habbo.habbohotel.wired.WiredHandler;
-import com.eu.habbo.messages.ClientMessage;
+import com.eu.habbo.habbohotel.wired.WiredTriggerType;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.incoming.wired.WiredSaveException;
 import com.eu.habbo.messages.outgoing.rooms.users.RoomUserEffectComposer;
@@ -44,7 +44,7 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
         this.items = new ArrayList<>();
     }
 
-    public static void teleportUnitToTile(RoomUnit roomUnit, RoomTile tile) {
+    public static void teleportUnitToTile(RoomUnit roomUnit, RoomTile tile, WiredTriggerType getTriggerType) {
         if (roomUnit == null || tile == null || roomUnit.isWiredTeleporting)
             return;
 
@@ -60,7 +60,17 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
         room.sendComposer(new RoomUserEffectComposer(roomUnit, 4).compose());
         Emulator.getThreading().run(new SendRoomUnitEffectComposer(room, roomUnit), WiredHandler.TELEPORT_DELAY + 1000);
 
-        if (tile == roomUnit.getCurrentLocation()) {
+        WiredTriggerType tType = getTriggerType != null ? getTriggerType : null;
+        boolean check = true;
+
+        //check
+        if(tType != null){
+            if(tType.equals(WiredTriggerType.WALKS_OFF_FURNI)){
+                check = false;
+            }
+        }
+
+        if (tile == roomUnit.getCurrentLocation() && check) {
             return;
         }
 
@@ -171,7 +181,7 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
             int i = Emulator.getRandom().nextInt(this.items.size());
             HabboItem item = this.items.get(i);
 
-            teleportUnitToTile(roomUnit, room.getLayout().getTile(item.getX(), item.getY()));
+            teleportUnitToTile(roomUnit, room.getLayout().getTile(item.getX(), item.getY()), this.getTriggerType());
             return true;
         }
 
@@ -249,4 +259,5 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
             this.itemIds = itemIds;
         }
     }
+    
 }

@@ -91,7 +91,7 @@ public class PetUseItemEvent extends MessageHandler {
         } else if (pet instanceof MonsterplantPet) {
             if (item.getBaseItem().getName().equalsIgnoreCase("mnstr_revival")) {
                 if (((MonsterplantPet) pet).isDead()) {
-                    ((MonsterplantPet) pet).setDeathTimestamp(Emulator.getIntUnixTimestamp() + MonsterplantPet.timeToLive);
+                    ((MonsterplantPet) pet).setDeathTimestamp(Emulator.getIntUnixTimestamp() + MonsterplantPet.TIME_TO_LIVE);
                     pet.getRoomUnit().clearStatus();
                     pet.getRoomUnit().setStatus(RoomUnitStatus.GESTURE, "rev");
                     ((MonsterplantPet) pet).packetUpdate = true;
@@ -107,7 +107,7 @@ public class PetUseItemEvent extends MessageHandler {
                 }
             } else if (item.getBaseItem().getName().equalsIgnoreCase("mnstr_fert")) {
                 if (!((MonsterplantPet) pet).isFullyGrown()) {
-                    pet.setCreated(pet.getCreated() - MonsterplantPet.growTime);
+                    pet.setCreated(pet.getCreated() - MonsterplantPet.GROW_TIME);
                     pet.getRoomUnit().clearStatus();
                     pet.cycle();
                     pet.getRoomUnit().setStatus(RoomUnitStatus.GESTURE, "spd");

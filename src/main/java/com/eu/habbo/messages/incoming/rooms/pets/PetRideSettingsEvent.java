@@ -22,7 +22,7 @@ public class PetRideSettingsEvent extends MessageHandler {
         RideablePet rideablePet = ((RideablePet) pet);
 
         rideablePet.setAnyoneCanRide(!rideablePet.anyoneCanRide());
-        rideablePet.needsUpdate = true;
+        rideablePet.setNeedsUpdate(true);
 
         if (!rideablePet.anyoneCanRide() && rideablePet.getRider() != null && rideablePet.getRider().getHabboInfo().getId() != this.client.getHabbo().getHabboInfo().getId()) {
             rideablePet.getRider().getHabboInfo().dismountPet();

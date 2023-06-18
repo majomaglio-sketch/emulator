@@ -43,10 +43,10 @@ public class InteractionPetToy extends InteractionDefault {
             pet.getRoomUnit().clearStatus();
             pet.getRoomUnit().removeStatus(RoomUnitStatus.MOVE);
             pet.getRoomUnit().setStatus(RoomUnitStatus.PLAY, "0");
-            pet.packetUpdate = true;
+            pet.setPacketUpdate(true);
             HabboItem item = this;
             Emulator.getThreading().run(() -> {
-                pet.addHappyness(25);
+                pet.addHappiness(25);
                 item.setExtradata("0");
                 room.updateItem(item);
                 new PetClearPosture(pet, RoomUnitStatus.PLAY, null, true).run();

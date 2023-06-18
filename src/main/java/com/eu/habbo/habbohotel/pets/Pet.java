@@ -14,49 +14,125 @@ import com.eu.habbo.messages.outgoing.rooms.users.RoomUserRemoveComposer;
 import com.eu.habbo.messages.outgoing.rooms.users.RoomUserTalkComposer;
 import com.eu.habbo.plugin.events.pets.PetTalkEvent;
 import gnu.trove.map.hash.THashMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.sql.*;
 import java.util.Calendar;
 import java.util.Map;
 import java.util.TimeZone;
 
+@Slf4j
 public class Pet implements ISerialize, Runnable {
-    private static final Logger LOGGER = LoggerFactory.getLogger(Pet.class);
 
+    @Getter
+    @Setter
     public int levelThirst;
+    @Getter
+    @Setter
     public int levelHunger;
-    public boolean needsUpdate = false;
-    public boolean packetUpdate = false;
+
+    @Setter
+    @Getter
+    private boolean needsUpdate = false;
+
+    @Setter
+    @Getter
+    private boolean packetUpdate = false;
+    @Getter
     protected int id;
+    @Getter
+    @Setter
     protected int userId;
+    @Getter
+    @Setter
     protected Room room;
+    @Getter
+    @Setter
     protected String name;
+    @Setter
+    @Getter
     protected PetData petData;
+    @Setter
+    @Getter
     protected int race;
+    @Getter
+    @Setter
     protected String color;
-    protected int happyness;
+    @Getter
+    @Setter
+    protected int happiness;
+    @Getter
+    @Setter
     protected int experience;
+    @Setter
+    @Getter
     protected int energy;
+
+    /**
+     * The respect points of the pet.
+     */
     protected int respect;
+    @Getter
+    @Setter
     protected int created;
+    @Getter
+    @Setter
     protected int level;
+    @Getter
+    @Setter
     RoomUnit roomUnit;
+
+    /**
+     * The chat timeout of the pet.
+     */
     private int chatTimeout;
+
+    /**
+     * The tick timeout of the pet.
+     */
     private int tickTimeout = Emulator.getIntUnixTimestamp();
-    private int happynessDelay = Emulator.getIntUnixTimestamp();
+    private int happinessDelay = Emulator.getIntUnixTimestamp();
     private int gestureTickTimeout = Emulator.getIntUnixTimestamp();
+
+    /**
+     * The random action tick timeout of the pet.
+     */
     private int randomActionTickTimeout = Emulator.getIntUnixTimestamp();
+
+    /**
+     * The posture timeout of the pet.
+     */
     private int postureTimeout = Emulator.getIntUnixTimestamp();
+    @Getter
+    @Setter
     private int stayStartedAt = 0;
+    /**
+     * The number of ticks that the pet has spent idle while waiting for a command.
+     */
     private int idleCommandTicks = 0;
+
+    /**
+     * The number of ticks that the pet has spent free after completing a command.
+     */
     private int freeCommandTicks = -1;
 
+    @Getter
+    @Setter
     private PetTasks task = PetTasks.FREE;
 
+    @Setter
+    @Getter
     private boolean muted = false;
 
+    /**
+     * Creates a new pet using the given result set, which should contain data retrieved from a
+     * database.
+     *
+     * @param set the result set containing the pet data
+     * @throws SQLException if an error occurs while reading from the result set
+     */
     public Pet(ResultSet set) throws SQLException {
         super();
         this.id = set.getInt("id");
@@ -65,12 +141,12 @@ public class Pet implements ISerialize, Runnable {
         this.name = set.getString("name");
         this.petData = Emulator.getGameEnvironment().getPetManager().getPetData(set.getInt("type"));
         if (this.petData == null) {
-            LOGGER.error("WARNING! Missing pet data for type: " + set.getInt("type") + "! Insert a new entry into the pet_actions table for this type!");
+            log.error("WARNING! Missing pet data for type: " + set.getInt("type") + "! Insert a new entry into the pet_actions table for this type!");
             this.petData = Emulator.getGameEnvironment().getPetManager().getPetData(0);
         }
         this.race = set.getInt("race");
         this.experience = set.getInt("experience");
-        this.happyness = set.getInt("happyness");
+        this.happiness = set.getInt("happyness");
         this.energy = set.getInt("energy");
         this.respect = set.getInt("respect");
         this.created = set.getInt("created");
@@ -80,6 +156,15 @@ public class Pet implements ISerialize, Runnable {
         this.level = PetManager.getLevel(this.experience);
     }
 
+    /**
+     * Creates a new pet with the given type, race, color, name, and owner.
+     *
+     * @param type   the type of the pet
+     * @param race   the race of the pet
+     * @param color  the color of the pet
+     * @param name   the name of the pet
+     * @param userId the ID of the user that owns the pet
+     */
     public Pet(int type, int race, String color, String name, int userId) {
         this.id = 0;
         this.userId = userId;
@@ -88,13 +173,13 @@ public class Pet implements ISerialize, Runnable {
         this.petData = Emulator.getGameEnvironment().getPetManager().getPetData(type);
 
         if (this.petData == null) {
-            LOGGER.warn("Missing pet data for type: " + type + "! Insert a new entry into the pet_actions table for this type!");
+            log.warn("Missing pet data for type: " + type + "! Insert a new entry into the pet_actions table for this type!");
         }
 
         this.race = race;
         this.color = color;
         this.experience = 0;
-        this.happyness = 100;
+        this.happiness = 100;
         this.energy = 100;
         this.respect = 0;
         this.levelThirst = 0;
@@ -103,7 +188,11 @@ public class Pet implements ISerialize, Runnable {
         this.level = 1;
     }
 
-
+    /**
+     * Makes the pet say the given message in the room it is currently in.
+     *
+     * @param message the message to be said
+     */
     protected void say(String message) {
         if (this.roomUnit != null && this.room != null && !message.isEmpty()) {
             RoomChatMessage chatMessage = new RoomChatMessage(message, this.roomUnit, RoomChatMessageBubbles.NORMAL);
@@ -117,45 +206,64 @@ public class Pet implements ISerialize, Runnable {
 
     public void say(PetVocal vocal) {
         if (vocal != null)
-            this.say(vocal.message);
+            this.say(vocal.getMessage());
     }
 
 
     public void addEnergy(int amount) {
         this.energy += amount;
 
+        /* this is regeneration, add back if needed, deleted when other stuff done
         if (this.energy > PetManager.maxEnergy(this.level))
             this.energy = PetManager.maxEnergy(this.level);
+        */
 
+        // never negative energy
         if (this.energy < 0)
             this.energy = 0;
     }
 
 
-    public void addHappyness(int amount) {
-        this.happyness += amount;
+    public void addHappiness(int amount) {
+        this.happiness += amount;
 
-        if (this.happyness > 100)
-            this.happyness = 100;
+        if (this.happiness > 100)
+            this.happiness = 100;
 
-        if (this.happyness < 0)
-            this.happyness = 0;
+        if (this.happiness < 0)
+            this.happiness = 0;
     }
 
+    /**
+     * Gets the respect of the pet.
+     *
+     * @return the respect of the pet
+     */
     public int getRespect() {
         return this.respect;
     }
 
+    /**
+     * Increases the respect of the pet by 1.
+     */
     public void addRespect() {
         this.respect++;
     }
 
-
+    /**
+     * Gets the number of days that the pet has been alive.
+     *
+     * @return the number of days that the pet has been alive
+     */
     public int daysAlive() {
         return (Emulator.getIntUnixTimestamp() - this.created) / 86400;
     }
 
-
+    /**
+     * Gets the date that the pet was born as a string in the format "dd/MM/yyyy".
+     *
+     * @return the date that the pet was born as a string
+     */
     public String bornDate() {
 
         Calendar cal = Calendar.getInstance(TimeZone.getDefault());
@@ -164,9 +272,13 @@ public class Pet implements ISerialize, Runnable {
         return cal.get(Calendar.DAY_OF_MONTH) + "/" + cal.get(Calendar.MONTH) + "/" + cal.get(Calendar.YEAR);
     }
 
+    /**
+     * Updates the pet in the database with the current values. If the pet has not yet been saved to the database,
+     * it will be inserted.
+     */
     @Override
     public void run() {
-        if (this.needsUpdate) {
+        if (this.isNeedsUpdate()) {
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
                 if (this.id > 0) {
                     try (PreparedStatement statement = connection.prepareStatement("UPDATE users_pets SET room_id = ?, experience = ?, energy = ?, respect = ?, x = ?, y = ?, z = ?, rot = ?, hunger = ?, thirst = ?, happyness = ?, created = ? WHERE id = ?")) {
@@ -180,7 +292,7 @@ public class Pet implements ISerialize, Runnable {
                         statement.setInt(8, this.roomUnit != null ? this.roomUnit.getBodyRotation().getValue() : 0);
                         statement.setInt(9, this.levelHunger);
                         statement.setInt(10, this.levelThirst);
-                        statement.setInt(11, this.happyness);
+                        statement.setInt(11, this.happiness);
                         statement.setInt(12, this.created);
                         statement.setInt(13, this.id);
                         statement.execute();
@@ -208,13 +320,17 @@ public class Pet implements ISerialize, Runnable {
                     }
                 }
             } catch (SQLException e) {
-                LOGGER.error("Caught SQL exception", e);
+                log.error("Caught SQL exception", e);
             }
 
-            this.needsUpdate = false;
+            this.setNeedsUpdate(false);
         }
     }
 
+    /**
+     * Performs a cycle of updates for the pet. This includes updates to their walking, tasks, happiness, hunger, thirst, and energy levels.
+     * It also includes updates to their gestures and random actions, as well as vocalizing if they are not muted.
+     */
     public void cycle() {
         this.idleCommandTicks++;
 
@@ -222,7 +338,7 @@ public class Pet implements ISerialize, Runnable {
         if (this.roomUnit != null && this.task != PetTasks.RIDE) {
             if (time - this.gestureTickTimeout > 5 && this.roomUnit.hasStatus(RoomUnitStatus.GESTURE)) {
                 this.roomUnit.removeStatus(RoomUnitStatus.GESTURE);
-                this.packetUpdate = true;
+                this.setPacketUpdate(true);
             }
 
             if (time - this.postureTimeout > 1 && this.task == null) {
@@ -254,9 +370,8 @@ public class Pet implements ISerialize, Runnable {
                     if (this.levelThirst > 0)
                         this.levelThirst--;
 
-                    this.addEnergy(5);
 
-                    this.addHappyness(1);
+                    this.addHappiness(1);
 
                     if (this.energy == PetManager.maxEnergy(this.level)) {
                         this.roomUnit.removeStatus(RoomUnitStatus.LAY);
@@ -266,7 +381,8 @@ public class Pet implements ISerialize, Runnable {
                         this.roomUnit.setStatus(RoomUnitStatus.GESTURE, PetGestures.ENERGY.getKey());
                         this.gestureTickTimeout = time;
                     }
-                } else if (this.tickTimeout >= 5) {
+                } /* this is regeneration, add back if needed
+                else if (this.tickTimeout >= 5) {
                     if (this.levelHunger < 100)
                         this.levelHunger++;
 
@@ -278,17 +394,18 @@ public class Pet implements ISerialize, Runnable {
 
                     this.tickTimeout = time;
                 }
+                */
 
                 if (this.task == PetTasks.STAY && Emulator.getIntUnixTimestamp() - this.stayStartedAt >= 120) {
                     this.task = null;
                     this.getRoomUnit().setCanWalk(true);
                 }
             } else {
-                int timeout = Emulator.getRandom().nextInt(10) * 2;
-                this.roomUnit.setWalkTimeOut(timeout < 20 ? 20 + time : timeout + time);
+                this.roomUnit.setWalkTimeOut(20 + time);
 
                 if (this.energy >= 2)
                     this.addEnergy(-1);
+
 
                 if (this.levelHunger < 100)
                     this.levelHunger++;
@@ -296,9 +413,9 @@ public class Pet implements ISerialize, Runnable {
                 if (this.levelThirst < 100)
                     this.levelThirst++;
 
-                if (this.happyness > 0 && time - this.happynessDelay >= 30) {
-                    this.happyness--;
-                    this.happynessDelay = time;
+                if (this.happiness > 0 && time - this.happinessDelay >= 30) {
+                    this.happiness--;
+                    this.happinessDelay = time;
                 }
             }
 
@@ -309,32 +426,36 @@ public class Pet implements ISerialize, Runnable {
                 this.randomActionTickTimeout = time + (10 * Emulator.getRandom().nextInt(60));
             }
 
-            if (!this.muted) {
-                if (this.chatTimeout <= time) {
-                    if (this.energy <= 30) {
-                        this.say(this.petData.randomVocal(PetVocalsType.TIRED));
-                        if (this.energy <= 10)
-                            this.findNest();
-                    } else if (this.happyness > 85) {
-                        this.say(this.petData.randomVocal(PetVocalsType.GENERIC_HAPPY));
-                    } else if (this.happyness < 15) {
-                        this.say(this.petData.randomVocal(PetVocalsType.GENERIC_SAD));
-                    } else if (this.levelHunger > 50) {
-                        this.say(this.petData.randomVocal(PetVocalsType.HUNGRY));
-                        this.eat();
-                    } else if (this.levelThirst > 50) {
-                        this.say(this.petData.randomVocal(PetVocalsType.THIRSTY));
-                        this.drink();
-                    }
-
-                    int timeOut = Emulator.getRandom().nextInt(30);
-                    this.chatTimeout = time + (timeOut < 3 ? 30 : timeOut);
+            if (!this.muted && this.chatTimeout <= time) {
+                if (this.energy <= 30) {
+                    this.say(this.petData.randomVocal(PetVocalsType.TIRED));
+                    if (this.energy <= 10)
+                        this.findNest();
+                } else if (this.happiness > 85) {
+                    this.say(this.petData.randomVocal(PetVocalsType.GENERIC_HAPPY));
+                } else if (this.happiness < 15) {
+                    this.say(this.petData.randomVocal(PetVocalsType.GENERIC_SAD));
+                } else if (this.levelHunger > 50) {
+                    this.say(this.petData.randomVocal(PetVocalsType.HUNGRY));
+                    this.eat();
+                } else if (this.levelThirst > 50) {
+                    this.say(this.petData.randomVocal(PetVocalsType.THIRSTY));
+                    this.drink();
                 }
+
+                int timeOut = Emulator.getRandom().nextInt(30);
+                this.chatTimeout = time + (timeOut < 3 ? 30 : timeOut);
             }
         }
     }
 
-
+    /**
+     * Handles a pet command.
+     *
+     * @param command The command to handle.
+     * @param habbo   The user who issued the command.
+     * @param data    The data for the command.
+     */
     public void handleCommand(PetCommand command, Habbo habbo, String[] data) {
         this.idleCommandTicks = 0;
 
@@ -349,6 +470,11 @@ public class Pet implements ISerialize, Runnable {
 
     }
 
+    /**
+     * Returns whether the pet is able to walk.
+     *
+     * @return true if the pet is able to walk, false otherwise.
+     */
     public boolean canWalk() {
         if (this.task == null)
             return true;
@@ -369,11 +495,16 @@ public class Pet implements ISerialize, Runnable {
             case RIDE:
 
                 return false;
+            default:
+                break;
         }
 
         return true;
     }
-
+    
+    /**
+     * Clears the current posture of the pet.
+     */
     public void clearPosture() {
         THashMap<RoomUnitStatus, String> keys = new THashMap<>();
 
@@ -390,9 +521,7 @@ public class Pet implements ISerialize, Runnable {
             keys.put(RoomUnitStatus.GESTURE, this.roomUnit.getStatus(RoomUnitStatus.GESTURE));
 
         if (this.task == null) {
-            boolean isDead = false;
-            if (this.roomUnit.hasStatus(RoomUnitStatus.RIP))
-                isDead = true;
+            boolean isDead = this.roomUnit.hasStatus(RoomUnitStatus.RIP);
 
             this.roomUnit.clearStatus();
 
@@ -401,21 +530,26 @@ public class Pet implements ISerialize, Runnable {
                 this.roomUnit.setStatus(entry.getKey(), entry.getValue());
             }
 
-            if (!keys.isEmpty()) this.packetUpdate = true;
+            if (!keys.isEmpty()) this.setPacketUpdate(true);
         }
     }
 
+    /**
+     * Updates the pet's gesture based on its current status.
+     *
+     * @param time the time until the gesture should be updated again
+     */
     public void updateGesture(int time) {
         this.gestureTickTimeout = time;
         if (this.energy < 30) {
             this.roomUnit.setStatus(RoomUnitStatus.GESTURE, PetGestures.TIRED.getKey());
             this.findNest();
-        } else if (this.happyness == 100) {
+        } else if (this.happiness == 100) {
             this.roomUnit.setStatus(RoomUnitStatus.GESTURE, PetGestures.LOVE.getKey());
-        } else if (this.happyness >= 90) {
+        } else if (this.happiness >= 90) {
             this.randomHappyAction();
             this.roomUnit.setStatus(RoomUnitStatus.GESTURE, PetGestures.HAPPY.getKey());
-        } else if (this.happyness <= 5) {
+        } else if (this.happiness <= 5) {
             this.randomSadAction();
             this.roomUnit.setStatus(RoomUnitStatus.GESTURE, PetGestures.SAD.getKey());
         } else if (this.levelHunger > 80) {
@@ -431,6 +565,11 @@ public class Pet implements ISerialize, Runnable {
         }
     }
 
+    /**
+     * Serializes this pet into a server message.
+     *
+     * @param message the server message to serialize this pet into
+     */
     @Override
     public void serialize(ServerMessage message) {
         message.appendInt(this.id);
@@ -447,6 +586,9 @@ public class Pet implements ISerialize, Runnable {
         message.appendInt(0);
     }
 
+    /**
+     * Makes the pet find a nest to sleep in.
+     */
 
     public void findNest() {
         HabboItem item = this.petData.randomNest(this.room.getRoomSpecialTypes().getNests());
@@ -460,93 +602,156 @@ public class Pet implements ISerialize, Runnable {
         }
     }
 
-
-    public void drink() {
+    /**
+     * Makes the pet drink.
+     */
+    public boolean drink() {
         HabboItem item = this.petData.randomDrinkItem(this.room.getRoomSpecialTypes().getPetDrinks());
+        if (item != null) {
+            this.roomUnit.setCanWalk(true);
+            if (this.getRoomUnit().getCurrentLocation().distance(this.room.getLayout().getTile(item.getX(), item.getY())) == 0) {
+                try {
+                    item.onWalkOn(this.getRoomUnit(), this.getRoom(), null);
+                } catch (Exception ignored) {
+                }
+            } else {
+            this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+            this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+                this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+            }
+        }
+        return item != null;
+    }
+
+    /**
+     * Makes the pet eat.
+     */
+    public void eat() {
+        HabboItem item = this.petData.randomFoodItem(this.room.getRoomSpecialTypes().getPetFoods());
         if (item != null) {
             this.roomUnit.setCanWalk(true);
             this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
         }
     }
 
-
-    public void eat() {
-        HabboItem item = this.petData.randomFoodItem(this.room.getRoomSpecialTypes().getPetFoods());
-        {
-            if (item != null) {
-                this.roomUnit.setCanWalk(true);
-                this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
-            }
-        }
-    }
-
-
-    public void findToy() {
+    /**
+     * Makes the pet search for a toy to play with.
+     *
+     * @return true if a toy was found, false otherwise
+     */
+    public boolean findToy() {
         HabboItem item = this.petData.randomToyItem(this.room.getRoomSpecialTypes().getPetToys());
-        {
-            if (item != null) {
-                this.roomUnit.setCanWalk(true);
-                this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+        if (item != null) {
+            this.roomUnit.setCanWalk(true);
+            if (this.getRoomUnit().getCurrentLocation().distance(this.room.getLayout().getTile(item.getX(), item.getY())) == 0) {
+                try {
+                    item.onWalkOn(this.getRoomUnit(), this.getRoom(), null);
+                } catch (Exception ignored) {
+                }
+                return true;
             }
+            this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+            return true;
         }
+
+        return false;
     }
 
+    /**
+     * Makes the pet search for a specific type of item.
+     *
+     * @param task the task to perform when the item is found
+     * @param type the type of item to search for
+     * @return true if an item was found, false otherwise
+     */
+    public boolean findPetItem(PetTasks task, Class<? extends HabboItem> type) {
+        HabboItem item = this.petData.randomToyHabboItem(this.room.getRoomSpecialTypes().getItemsOfType(type));
 
+        if (item != null) {
+            this.roomUnit.setCanWalk(true);
+            this.setTask(task);
+            if (this.getRoomUnit().getCurrentLocation().distance(this.room.getLayout().getTile(item.getX(), item.getY())) == 0) {
+                try {
+                    item.onWalkOn(this.getRoomUnit(), this.getRoom(), null);
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+            this.roomUnit.setGoalLocation(this.room.getLayout().getTile(item.getX(), item.getY()));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Makes the pet perform a random happy action.
+     */
     public void randomHappyAction() {
-        if (this.petData.actionsHappy.length > 0) {
-            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.actionsHappy[Emulator.getRandom().nextInt(this.petData.actionsHappy.length)]), "");
+        if (this.petData.getActionsHappy().length > 0) {
+            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.getActionsHappy()[Emulator.getRandom().nextInt(this.petData.getActionsHappy().length)]), "");
         }
     }
 
-
+    /**
+     * Makes the pet perform a random sad action.
+     */
     public void randomSadAction() {
-        if (this.petData.actionsTired.length > 0) {
-            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.actionsTired[Emulator.getRandom().nextInt(this.petData.actionsTired.length)]), "");
+        if (this.petData.getActionsTired().length > 0) {
+            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.getActionsTired()[Emulator.getRandom().nextInt(this.petData.getActionsTired().length)]), "");
         }
     }
 
-
+    /**
+     * Makes the pet perform a random action.
+     */
     public void randomAction() {
-        if (this.petData.actionsRandom.length > 0) {
-            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.actionsRandom[Emulator.getRandom().nextInt(this.petData.actionsRandom.length)]), "");
+        if (this.petData.getActionsRandom().length > 0) {
+            this.roomUnit.setStatus(RoomUnitStatus.fromString(this.petData.getActionsRandom()[Emulator.getRandom().nextInt(this.petData.getActionsRandom().length)]), "");
         }
     }
 
 
+    /**
+     * Increases the pet's experience by a given amount.
+     *
+     * @param amount the amount of experience to add
+     */
     public void addExperience(int amount) {
         this.experience += amount;
 
         if (this.room != null) {
             this.room.sendComposer(new RoomPetExperienceComposer(this, amount).compose());
 
-            if(this.level < PetManager.experiences.length + 1 && this.experience >= PetManager.experiences[this.level - 1]) {
+            if (this.level < PetManager.experiences.length + 1 && this.experience >= PetManager.experiences[this.level - 1]) {
                 this.levelUp();
             }
         }
     }
 
-
+    /**
+     * Levels up the pet if it has enough experience.
+     */
     protected void levelUp() {
-            if (this.level >= PetManager.experiences.length + 1)
-                return;
+        if (this.level >= PetManager.experiences.length + 1)
+            return;
 
-            if (this.experience > PetManager.experiences[this.level - 1]) {
-                this.experience = PetManager.experiences[this.level - 1];
-            }
-            this.level++;
-            this.say(this.petData.randomVocal(PetVocalsType.LEVEL_UP));
-            this.addHappyness(100);
-            this.roomUnit.setStatus(RoomUnitStatus.GESTURE, "exp");
-            this.gestureTickTimeout = Emulator.getIntUnixTimestamp();
-            AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("PetLevelUp"));
-            this.room.sendComposer(new PetLevelUpdatedComposer(this).compose());
-
-            if(this.getPetData().getType() == 31){
-                AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("HaloompaLevelUp"));
-            }
+        if (this.experience > PetManager.experiences[this.level - 1]) {
+            this.experience = PetManager.experiences[this.level - 1];
         }
+        this.level++;
+        this.say(this.petData.randomVocal(PetVocalsType.LEVEL_UP));
+        this.addHappiness(100);
+        this.roomUnit.setStatus(RoomUnitStatus.GESTURE, "exp");
+        this.gestureTickTimeout = Emulator.getIntUnixTimestamp();
+        AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("PetLevelUp"));
+        this.room.sendComposer(new PetLevelUpdatedComposer(this).compose());
+    }
 
-
+    /**
+     * Increases the pet's thirst level by a given amount.
+     *
+     * @param amount the amount of thirst to add
+     */
     public void addThirst(int amount) {
         this.levelThirst += amount;
 
@@ -557,7 +762,11 @@ public class Pet implements ISerialize, Runnable {
             this.levelThirst = 0;
     }
 
-
+    /**
+     * Increases the pet's hunger level by a given amount.
+     *
+     * @param amount the amount of hunger to add
+     */
     public void addHunger(int amount) {
         this.levelHunger += amount;
 
@@ -568,7 +777,9 @@ public class Pet implements ISerialize, Runnable {
             this.levelHunger = 0;
     }
 
-
+    /**
+     * Releases the pet from its current task.
+     */
     public void freeCommand() {
         this.task = null;
         this.roomUnit.setGoalLocation(this.getRoomUnit().getCurrentLocation());
@@ -577,15 +788,21 @@ public class Pet implements ISerialize, Runnable {
         this.say(this.petData.randomVocal(PetVocalsType.GENERIC_NEUTRAL));
     }
 
-
+    /**
+     * Increases the pet's happiness level when it is scratched.
+     *
+     * @param habbo the habbo who scratched the pet
+     */
     public void scratched(Habbo habbo) {
-        this.addHappyness(10);
+        this.addHappiness(10);
         this.addExperience(10);
         this.addRespect();
-        this.needsUpdate = true;
+        this.setNeedsUpdate(true);
 
         if (habbo != null) {
             habbo.getHabboStats().petRespectPointsToGive--;
+
+            //habbo.getHabboStats().decreasePetRespectPointsToGive();
             habbo.getHabboInfo().getCurrentRoom().sendComposer(new RoomPetRespectComposer(this).compose());
 
             AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("PetRespectGiver"));
@@ -595,146 +812,19 @@ public class Pet implements ISerialize, Runnable {
     }
 
 
-    public int getId() {
-        return this.id;
-    }
-
-    public int getUserId() {
-        return this.userId;
-    }
-
-    public void setUserId(int userId) {
-        this.userId = userId;
-    }
-
-    public Room getRoom() {
-        return this.room;
-    }
-
-    public void setRoom(Room room) {
-        this.room = room;
-    }
-
-    public String getName() {
-        return this.name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public PetData getPetData() {
-        return this.petData;
-    }
-
-    public void setPetData(PetData petData) {
-        this.petData = petData;
-    }
-
-    public int getRace() {
-        return this.race;
-    }
-
-    public void setRace(int race) {
-        this.race = race;
-    }
-
-    public String getColor() {
-        return this.color;
-    }
-
-    public void setColor(String color) {
-        this.color = color;
-    }
-
-    public int getHappyness() {
-        return this.happyness;
-    }
-
-    public void setHappyness(int happyness) {
-        this.happyness = happyness;
-    }
-
-    public int getExperience() {
-        return this.experience;
-    }
-
-    public void setExperience(int experience) {
-        this.experience = experience;
-    }
-
-    public int getEnergy() {
-        return this.energy;
-    }
-
-    public void setEnergy(int energy) {
-        this.energy = energy;
-    }
-
     public int getMaxEnergy() {
         return this.level * 100;
-    }
-
-    public int getCreated() {
-        return this.created;
-    }
-
-    public void setCreated(int created) {
-        this.created = created;
-    }
-
-    public int getLevel() {
-        return this.level;
-    }
-
-    public void setLevel(int level) {
-        this.level = level;
-    }
-
-    public RoomUnit getRoomUnit() {
-        return this.roomUnit;
-    }
-
-    public void setRoomUnit(RoomUnit roomUnit) {
-        this.roomUnit = roomUnit;
-    }
-
-    public PetTasks getTask() {
-        return this.task;
-    }
-
-    public void setTask(PetTasks newTask) {
-        this.task = newTask;
-    }
-
-    public boolean isMuted() {
-        return this.muted;
-    }
-
-    public void setMuted(boolean muted) {
-        this.muted = muted;
-    }
-
-    public int getLevelThirst() {
-        return this.levelThirst;
-    }
-
-    public void setLevelThirst(int levelThirst) {
-        this.levelThirst = levelThirst;
-    }
-
-    public int getLevelHunger() {
-        return this.levelHunger;
-    }
-
-    public void setLevelHunger(int levelHunger) {
-        this.levelHunger = levelHunger;
     }
 
     public void removeFromRoom() {
         removeFromRoom(false);
     }
 
+    /**
+     * Removes this pet from the room.
+     *
+     * @param dontSendPackets if true, packets will not be sent to update clients
+     */
     public void removeFromRoom(boolean dontSendPackets) {
 
         if (this.roomUnit != null && this.roomUnit.getCurrentLocation() != null) {
@@ -748,14 +838,7 @@ public class Pet implements ISerialize, Runnable {
 
         this.roomUnit = null;
         this.room = null;
-        this.needsUpdate = true;
+        this.setNeedsUpdate(true);
     }
 
-    public int getStayStartedAt() {
-        return stayStartedAt;
-    }
-
-    public void setStayStartedAt(int stayStartedAt) {
-        this.stayStartedAt = stayStartedAt;
-    }
 }

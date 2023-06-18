@@ -27,9 +27,9 @@ public class PetTrainingPanelComposer extends MessageComposer {
         this.response.appendInt(this.pet.getPetData().getPetCommands().size());
 
         for (PetCommand petCommand : this.pet.getPetData().getPetCommands()) {
-            this.response.appendInt(petCommand.id);
+            this.response.appendInt(petCommand.getId());
 
-            if (this.pet.getLevel() >= petCommand.level) {
+            if (this.pet.getLevel() >= petCommand.getLevel()) {
                 enabled.add(petCommand);
             }
         }
@@ -41,7 +41,7 @@ public class PetTrainingPanelComposer extends MessageComposer {
         this.response.appendInt(enabled.size());
 
         for (PetCommand petCommand : enabled) {
-            this.response.appendInt(petCommand.id);
+            this.response.appendInt(petCommand.getId());
         }
 
         return this.response;

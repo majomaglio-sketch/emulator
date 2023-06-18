@@ -54,7 +54,7 @@ public class PetPackageNameEvent extends MessageHandler {
                         if (pet != null) {
                             room.placePet(pet, item.getX(), item.getY(), item.getZ(), item.getRotation());
                             pet.setUserId(this.client.getHabbo().getHabboInfo().getId());
-                            pet.needsUpdate = true;
+                            pet.setNeedsUpdate(true);
                             pet.getRoomUnit().setLocation(room.getLayout().getTile(item.getX(), item.getY()));
                             pet.getRoomUnit().setZ(item.getZ());
                             Emulator.getThreading().run(new QueryDeleteHabboItem(item.getId()));

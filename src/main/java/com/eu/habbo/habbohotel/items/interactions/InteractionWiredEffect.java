@@ -6,6 +6,7 @@ import com.eu.habbo.habbohotel.items.interactions.wired.WiredSettings;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomUnit;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
+import com.eu.habbo.habbohotel.wired.WiredTriggerType;
 import com.eu.habbo.messages.incoming.wired.WiredSaveException;
 import com.eu.habbo.messages.outgoing.wired.WiredEffectDataComposer;
 
@@ -14,6 +15,7 @@ import java.sql.SQLException;
 
 public abstract class InteractionWiredEffect extends InteractionWired {
     private int delay;
+    private WiredTriggerType triggerType = null;
 
     public InteractionWiredEffect(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -51,6 +53,14 @@ public abstract class InteractionWiredEffect extends InteractionWired {
 
     protected void setDelay(int value) {
         this.delay = value;
+    }
+
+    public WiredTriggerType getTriggerType() {
+        return this.triggerType;
+    }
+
+    public void setTriggerType(WiredTriggerType triggerType) {
+        this.triggerType = triggerType;
     }
 
     public abstract WiredEffectType getType();
