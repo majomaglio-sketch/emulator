@@ -60,6 +60,7 @@ public class InteractionPetBreedingNest extends HabboItem {
         Pet pet = room.getPet(roomUnit);
 
         if (pet != null) {
+            System.out.println("hola1");
             if (!this.boxFull()) {
                 this.addPet(pet);
 
@@ -67,7 +68,10 @@ public class InteractionPetBreedingNest extends HabboItem {
                     Habbo ownerPetOne = room.getHabbo(this.petOne.getUserId());
                     Habbo ownerPetTwo = room.getHabbo(this.petTwo.getUserId());
 
+                    System.out.println("hola2");
+
                     if (ownerPetOne != null && ownerPetTwo != null && this.petOne.getPetData().getType() == this.petTwo.getPetData().getType() && this.petOne.getPetData().getOffspringType() != -1) {
+                        System.out.println("hola3");
                         ownerPetTwo.getClient().sendResponse(new PetBreedingResultComposer(this.getId(), this.petOne.getPetData().getOffspringType(), this.petOne, ownerPetOne.getHabboInfo().getUsername(), this.petTwo, ownerPetTwo.getHabboInfo().getUsername()));
                         this.setExtradata("1");
                         room.updateItem(this);
@@ -155,7 +159,7 @@ public class InteractionPetBreedingNest extends HabboItem {
 
             //habbo.getClient().sendResponse(new PetPackageNameValidationComposer(box.getId(), PetPackageNameValidationComposer.CLOSE_WIDGET, ""));
             habbo.getHabboInfo().getCurrentRoom().placePet(offspring, box.getX(), box.getY(), box.getZ(), box.getRotation());
-            offspring.needsUpdate = true;
+            offspring.setNeedsUpdate(true);
             offspring.run();
             InteractionPetBreedingNest.this.freePets();
             habbo.getHabboInfo().getCurrentRoom().removeHabboItem(box);

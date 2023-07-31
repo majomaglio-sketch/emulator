@@ -3,10 +3,15 @@ package com.eu.habbo;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.ConsoleAppender;
+import gnu.trove.map.hash.THashMap;
+
 import com.eu.habbo.core.*;
 import com.eu.habbo.core.consolecommands.ConsoleCommand;
 import com.eu.habbo.database.Database;
 import com.eu.habbo.habbohotel.GameEnvironment;
+import com.eu.habbo.habbohotel.users.Habbo;
+import com.eu.habbo.messages.outgoing.generic.alerts.BubbleAlertComposer;
+import com.eu.habbo.messages.outgoing.generic.alerts.BubbleAlertKeys;
 import com.eu.habbo.networking.camera.CameraClient;
 import com.eu.habbo.networking.gameserver.GameServer;
 import com.eu.habbo.networking.rconserver.RCONServer;
@@ -501,5 +506,12 @@ public final class Emulator {
 
     public int getRoomCount() {
         return gameEnvironment.getRoomManager().getActiveRooms().size();
+    }
+
+    public static void sendBubble(Habbo habbo, String message){
+        THashMap<String, String> keys = new THashMap<>();
+        keys.put("display", "BUBBLE");
+        keys.put("message", message);
+        habbo.getClient().sendResponse(new BubbleAlertComposer(BubbleAlertKeys.RECEIVED_BADGE.key, keys));
     }
 }

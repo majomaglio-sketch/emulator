@@ -9,7 +9,7 @@ import com.eu.habbo.habbohotel.rooms.RoomUnitStatus;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.threading.runnables.PetClearPosture;
 
-public class ActionCroak extends PetAction {
+public class ActionCroak extends ActionVocals {
     public ActionCroak() {
         super(PetTasks.SPEAK, false);
         this.minimumActionDuration = 2000;
@@ -17,13 +17,14 @@ public class ActionCroak extends PetAction {
 
     @Override
     public boolean apply(Pet pet, Habbo habbo, String[] data) {
-        pet.getRoomUnit().setStatus(RoomUnitStatus.CROAK, "0");
+        pet.getRoomUnit().setStatus(RoomUnitStatus.CROAK, pet.getRoomUnit().getCurrentLocation().getStackHeight() + "");
 
-        Emulator.getThreading().run(new PetClearPosture(pet, RoomUnitStatus.CROAK, null, false), 2000);
+        Emulator.getThreading().run(new PetClearPosture(pet, RoomUnitStatus.CROAK, null, false), this.minimumActionDuration);
 
-        if (pet.getHappyness() > 80)
-            pet.say(pet.getPetData().randomVocal(PetVocalsType.PLAYFUL));
+        petSay(pet);
 
         return true;
     }
+
+
 }

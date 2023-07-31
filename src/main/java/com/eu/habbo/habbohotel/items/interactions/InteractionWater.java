@@ -77,7 +77,7 @@ public class InteractionWater extends InteractionDefault {
         if(pet == null)
             return;
 
-        if (!pet.getRoomUnit().hasStatus(RoomUnitStatus.SWIM) && pet.getPetData().canSwim) {
+        if (!pet.getRoomUnit().hasStatus(RoomUnitStatus.SWIM) && pet.getPetData().isCanSwim()) {
             pet.getRoomUnit().setStatus(RoomUnitStatus.SWIM, "");
         }
     }
@@ -123,7 +123,7 @@ public class InteractionWater extends InteractionDefault {
 
         Pet pet = room.getPet(roomUnit);
 
-        return pet == null || pet.getPetData().canSwim;
+        return pet == null || pet.getPetData().isCanSwim();
     }
 
     private void updateWaters(Room room, RoomTile oldLocation) {

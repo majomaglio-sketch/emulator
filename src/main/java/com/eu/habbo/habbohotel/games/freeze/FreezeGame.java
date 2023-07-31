@@ -218,7 +218,7 @@ public class FreezeGame extends Game {
                     for (HabboItem item : this.room.getItemsAt(habbo.getRoomUnit().getCurrentLocation())) {
                         if (item instanceof InteractionFreezeTile) {
                             HabboItem exitTile = this.room.getRoomSpecialTypes().getRandomFreezeExitTile();
-                            WiredEffectTeleport.teleportUnitToTile(habbo.getRoomUnit(), this.room.getLayout().getTile(exitTile.getX(), exitTile.getY()));
+                            WiredEffectTeleport.teleportUnitToTile(habbo.getRoomUnit(), this.room.getLayout().getTile(exitTile.getX(), exitTile.getY()), null);
                         }
                     }
                 }

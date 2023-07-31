@@ -23,11 +23,11 @@ public class PetBreedsComposer extends MessageComposer {
         this.response.appendString(this.petName);
         this.response.appendInt(this.petRaces.size());
         for (PetRace race : this.petRaces) {
-            this.response.appendInt(race.race);
-            this.response.appendInt(race.colorOne);
-            this.response.appendInt(race.colorTwo);
-            this.response.appendBoolean(race.hasColorOne);
-            this.response.appendBoolean(race.hasColorTwo);
+            this.response.appendInt(race.getRace());
+            this.response.appendInt(race.getColorOne());
+            this.response.appendInt(race.getColorTwo());
+            this.response.appendBoolean(race.isHasColorOne());
+            this.response.appendBoolean(race.isHasColorTwo());
         }
         return this.response;
     }

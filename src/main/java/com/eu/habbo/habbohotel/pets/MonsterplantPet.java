@@ -12,9 +12,8 @@ import com.eu.habbo.messages.outgoing.inventory.InventoryRefreshComposer;
 import com.eu.habbo.messages.outgoing.rooms.pets.PetStatusUpdateComposer;
 import com.eu.habbo.messages.outgoing.rooms.pets.RoomPetRespectComposer;
 import com.eu.habbo.messages.outgoing.rooms.users.RoomUserStatusComposer;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.math3.util.Pair;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -24,8 +23,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+@Slf4j
 public class MonsterplantPet extends Pet implements IPetLook {
-    private static final Logger LOGGER = LoggerFactory.getLogger(MonsterplantPet.class);
 
     public static final Map<Integer, Pair<String, Integer>> bodyRarity = new LinkedHashMap<Integer, Pair<String, Integer>>() {
         {
@@ -58,10 +57,8 @@ public class MonsterplantPet extends Pet implements IPetLook {
             this.put(10, new Pair<>("Cinereus", 3));
         }
     };
-    public static final ArrayList<Pair<String, Integer>> indexedBody = new ArrayList<>(MonsterplantPet.bodyRarity.values());
-    public static final ArrayList<Pair<String, Integer>> indexedColors = new ArrayList<>(MonsterplantPet.colorRarity.values());
-    public static int growTime = (30 * 60);
-    public static int timeToLive = (3 * 24 * 60 * 60); //3 days
+    public static final int GROW_TIME = (30 * 60);
+    public static final int TIME_TO_LIVE = (3 * 24 * 60 * 60); //3 days
     private final int nose;
     private final int noseColor;
     private final int eyes;
@@ -69,13 +66,14 @@ public class MonsterplantPet extends Pet implements IPetLook {
     private final int mouth;
     private final int mouthColor;
     public String look;
-    private int type;
-    private int hue;
-    private int deathTimestamp = Emulator.getIntUnixTimestamp() + timeToLive;
+    private final int type;
+    private final int hue;
+    private int deathTimestamp = Emulator.getIntUnixTimestamp() + TIME_TO_LIVE;
     private boolean canBreed = true;
     private boolean publiclyBreedable = false;
     private int growthStage = 0;
     private boolean hasDied = false;
+    public boolean packetUpdate;
 
     public MonsterplantPet(ResultSet set) throws SQLException {
         super(set);
@@ -123,7 +121,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
 
     @Override
     public void run() {
-        if (this.needsUpdate) {
+        if (this.isNeedsUpdate()) {
             super.run();
 
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE users_pets SET mp_type = ?, mp_color = ?, mp_nose = ?, mp_eyes = ?, mp_mouth = ?, mp_nose_color = ?, mp_eyes_color = ?, mp_mouth_color = ?, mp_death_timestamp = ?, mp_breedable = ?, mp_allow_breed = ?, mp_is_dead = ? WHERE id = ?")) {
@@ -142,7 +140,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
                 statement.setInt(13, this.id);
                 statement.execute();
             } catch (SQLException e) {
-                LOGGER.error("Caught SQL exception", e);
+                log.error("Caught SQL exception", e);
             }
         }
     }
@@ -157,41 +155,42 @@ public class MonsterplantPet extends Pet implements IPetLook {
                     AchievementManager.progressAchievement(Emulator.getGameEnvironment().getHabboManager().getHabbo(this.userId), Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantGardenOfDeath"));
 
                     this.hasDied = true;
-                    this.needsUpdate = true;
+                    this.setNeedsUpdate(true);
                 }
 
                 this.roomUnit.clearStatus();
                 this.roomUnit.setStatus(RoomUnitStatus.RIP, "");
-                this.packetUpdate = true;
+                this.setPacketUpdate(true);
             } else {
                 int difference = Emulator.getIntUnixTimestamp() - this.created + 1;
-                if (difference >= growTime) {
+                if (difference >= GROW_TIME) {
                     this.growthStage = 7;
                     boolean clear = false;
                     for (RoomUnitStatus s : this.roomUnit.getStatusMap().keySet()) {
                         if (s.equals(RoomUnitStatus.GROW)) {
                             clear = true;
+                            break;
                         }
                     }
 
                     if (clear) {
                         this.roomUnit.clearStatus();
-                        this.packetUpdate = true;
+                        this.setPacketUpdate(true);
                     }
                 } else {
-                    int g = (int) Math.ceil(difference / (growTime / 7.0));
+                    int g = (int) Math.ceil(difference / (GROW_TIME / 7.0));
 
                     if (g > this.growthStage) {
                         this.growthStage = g;
                         this.roomUnit.clearStatus();
                         this.roomUnit.setStatus(RoomUnitStatus.fromString("grw" + this.growthStage), "");
-                        this.packetUpdate = true;
+                        this.setPacketUpdate(true);
                     }
                 }
 
                 if (Emulator.getRandom().nextInt(1000) < 10) {
                     super.updateGesture(Emulator.getIntUnixTimestamp());
-                    this.packetUpdate = true;
+                    this.setPacketUpdate(true);
                 }
             }
         }
@@ -271,7 +270,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
             return 0;
         }
 
-        return Math.max(0, growTime - (Emulator.getIntUnixTimestamp() - this.created));
+        return Math.max(0, GROW_TIME - (Emulator.getIntUnixTimestamp() - this.created));
     }
 
     public boolean isFullyGrown() {
@@ -335,7 +334,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
             if (seedBase != null) {
                 HabboItem seed;
                 if (ownerOne != null) {
-                    AchievementManager.progressAchievement(ownerOne, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantBreeder"), 5);
+                    AchievementManager.progressAchievement(ownerOne, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantBreeder"), 1);
                     seed = Emulator.getGameEnvironment().getItemManager().createItem(ownerOne.getHabboInfo().getId(), seedBase, 0, 0, "");
                     ownerOne.getInventory().getItemsComponent().addItem(seed);
                     ownerOne.getClient().sendResponse(new AddHabboItemComposer(seed));
@@ -343,7 +342,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
                 }
 
                 if (ownerTwo != null) {
-                    AchievementManager.progressAchievement(ownerTwo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantBreeder"), 5);
+                    AchievementManager.progressAchievement(ownerTwo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantBreeder"), 1);
                     seed = Emulator.getGameEnvironment().getItemManager().createItem(ownerTwo.getHabboInfo().getId(), seedBase, 0, 0, "");
                     ownerTwo.getInventory().getItemsComponent().addItem(seed);
                     ownerTwo.getClient().sendResponse(new AddHabboItemComposer(seed));
@@ -368,7 +367,7 @@ public class MonsterplantPet extends Pet implements IPetLook {
 
     @Override
     public int getMaxEnergy() {
-        return MonsterplantPet.timeToLive;
+        return MonsterplantPet.TIME_TO_LIVE;
     }
 
     @Override
@@ -383,9 +382,9 @@ public class MonsterplantPet extends Pet implements IPetLook {
     @Override
     public synchronized void scratched(Habbo habbo) {
         if (this.mayScratch()) {
-            AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantTreater"), 5);
-            this.setDeathTimestamp(Emulator.getIntUnixTimestamp() + MonsterplantPet.timeToLive);
-            this.addHappyness(10);
+            AchievementManager.progressAchievement(habbo, Emulator.getGameEnvironment().getAchievementManager().getAchievement("MonsterPlantTreater"), 1);
+            this.setDeathTimestamp(Emulator.getIntUnixTimestamp() + MonsterplantPet.TIME_TO_LIVE);
+            this.addHappiness(10);
             this.addExperience(10);
             this.room.sendComposer(new PetStatusUpdateComposer(this).compose());
             this.room.sendComposer(new RoomPetRespectComposer(this, RoomPetRespectComposer.PET_TREATED).compose());

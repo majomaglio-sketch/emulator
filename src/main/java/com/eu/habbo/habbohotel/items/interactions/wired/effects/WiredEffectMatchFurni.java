@@ -202,8 +202,6 @@ public class WiredEffectMatchFurni extends InteractionWiredEffect implements Int
             if(it == null)
                 throw new WiredSaveException(String.format("Item %s not found", itemId));
 
-            System.out.println(it.getZ());
-
             newSettings.add(new WiredMatchFurniSetting(it.getId(), this.checkForWiredResetPermission && it.allowWiredResetState() ? it.getExtradata() : " ", it.getRotation(), it.getX(), it.getY()));
         }
 

@@ -1350,9 +1350,9 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
                             pet.cycle();
 
-                            if (pet.packetUpdate) {
+                            if (pet.isPacketUpdate()) {
                                 updatedUnit.add(pet.getRoomUnit());
-                                pet.packetUpdate = false;
+                                pet.setPacketUpdate(false);
                             }
 
                             if (pet.getRoomUnit().isWalking() && pet.getRoomUnit().getPath().size() == 1 && pet.getRoomUnit().hasStatus(RoomUnitStatus.GESTURE)) {
@@ -2119,7 +2119,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                 habbo.getClient().sendResponse(new AddPetComposer(pet));
             }
 
-            pet.needsUpdate = true;
+            pet.setNeedsUpdate(true);
             pet.run();
         }
 
@@ -2937,7 +2937,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                 pet.getRoomUnit().setRotation(RoomUserRotation.fromValue(this.getLayout().getDoorDirection()));
             }
 
-            pet.needsUpdate = true;
+            pet.setNeedsUpdate(true);
             this.furniOwnerNames.put(pet.getUserId(), this.getHabbo(pet.getUserId()).getHabboInfo().getUsername());
             this.addPet(pet);
             this.sendComposer(new RoomPetComposer(pet).compose());
@@ -4185,23 +4185,38 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         }
     }
 
+    public void giveEffect(Habbo habbo, int effectId, int duration, boolean ignoreChecks) {
+        if (habbo != null && habbo.getRoomUnit() != null && this.currentHabbos.containsKey(habbo.getHabboInfo().getId())) {
+            this.giveEffect(habbo.getRoomUnit(), effectId, duration, ignoreChecks);
+        }
+    }
+
     public void giveEffect(Habbo habbo, int effectId, int duration) {
-        if (this.currentHabbos.containsKey(habbo.getHabboInfo().getId())) {
-            this.giveEffect(habbo.getRoomUnit(), effectId, duration);
+        if (habbo != null && habbo.getRoomUnit() != null && this.currentHabbos.containsKey(habbo.getHabboInfo().getId())) {
+            this.giveEffect(habbo.getRoomUnit(), effectId, duration, false);
         }
     }
 
     public void giveEffect(RoomUnit roomUnit, int effectId, int duration) {
-        if (duration == -1 || duration == Integer.MAX_VALUE) {
-            duration = Integer.MAX_VALUE;
-        } else {
-            duration += Emulator.getIntUnixTimestamp();
-        }
+        this.giveEffect(roomUnit, effectId, duration, false);
+    }
 
-        if (this.allowEffects && roomUnit != null) {
-            roomUnit.setEffectId(effectId, duration);
-            this.sendComposer(new RoomUserEffectComposer(roomUnit).compose());
-        }
+    public void giveEffect(RoomUnit roomUnit, int effectId, int duration, boolean ignoreChecks) {
+        if (roomUnit == null || roomUnit.getRoom() == null) return;
+
+        Habbo habbo = roomUnit.getRoom().getHabbo(roomUnit);
+
+        if (roomUnit.getRoomUnitType() == RoomUnitType.USER && (habbo == null || habbo.getHabboInfo().isInGame() && !ignoreChecks)) { return; }
+            if (duration == -1 || duration == Integer.MAX_VALUE) {
+                duration = Integer.MAX_VALUE;
+            } else {
+                duration += Emulator.getIntUnixTimestamp();
+            }
+
+            if (this.allowEffects || ignoreChecks) {
+                roomUnit.setEffectId(effectId, duration);
+                this.sendComposer(new RoomUserEffectComposer(roomUnit).compose());
+            }
     }
 
     public void giveHandItem(Habbo habbo, int handItem) {

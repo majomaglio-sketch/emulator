@@ -3,10 +3,7 @@ package com.eu.habbo.habbohotel.pets;
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.items.Item;
-import com.eu.habbo.habbohotel.items.interactions.pets.InteractionNest;
-import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetDrink;
-import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetFood;
-import com.eu.habbo.habbohotel.items.interactions.pets.InteractionPetToy;
+import com.eu.habbo.habbohotel.items.interactions.pets.*;
 import com.eu.habbo.habbohotel.pets.actions.*;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomTile;
@@ -16,22 +13,21 @@ import gnu.trove.map.TIntIntMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TIntIntHashMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
-import gnu.trove.procedure.TIntObjectProcedure;
 import gnu.trove.set.hash.THashSet;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.math3.distribution.NormalDistribution;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 
+@Slf4j
 public class PetManager {
     public static int MAXIMUM_PET_INVENTORY_SIZE = 25;
-    private static final Logger LOGGER = LoggerFactory.getLogger(PetManager.class);
     public static final int[] experiences = new int[]{100, 200, 400, 600, 900, 1300, 1800, 2400, 3200, 4300, 5700, 7600, 10100, 13300, 17500, 23000, 30200, 39600, 51900};
-    static int[] skins = new int[]{0, 1, 6, 7};
+    static final int[] skins = new int[]{0, 1, 6, 7};
     public final THashMap<Integer, PetAction> petActions = new THashMap<Integer, PetAction>() {
         {
             this.put(0, new ActionFree());
@@ -52,6 +48,10 @@ public class PetManager {
             this.put(15, new ActionFollowLeft());
             this.put(16, new ActionFollowRight());
             this.put(17, new ActionPlayFootball());
+            this.put(19, new ActionBounce());
+            this.put(20, new ActionFlat());
+            this.put(21, new ActionDance());
+            this.put(22, new ActionSpin());
             this.put(24, new ActionMoveForward());
             this.put(25, new ActionTurnLeft());
             this.put(26, new ActionTurnRight());
@@ -59,10 +59,16 @@ public class PetManager {
             this.put(28, new ActionCroak());
             this.put(29, new ActionDip());
             this.put(30, new ActionWave());
+            this.put(31, new ActionDance());
             this.put(35, new ActionWings());
             this.put(36, new ActionBreatheFire());
+            this.put(37, new ActionHang());
             this.put(38, new ActionTorch());
+            this.put(40, new ActionSwing());
+            this.put(41, new ActionRoll());
+            this.put(42, new ActionRingOfFire());
             this.put(43, new ActionEat());
+            this.put(44, new ActionWagTail());
             this.put(46, new ActionBreed());
 
         }
@@ -83,7 +89,7 @@ public class PetManager {
 
         reloadPetData();
 
-        LOGGER.info("Pet Manager -> Loaded! (" + (System.currentTimeMillis() - millis) + " MS)");
+        log.info("Pet Manager -> Loaded! (" + (System.currentTimeMillis() - millis) + " MS)");
     }
 
     public static int getLevel(int experience) {
@@ -135,7 +141,7 @@ public class PetManager {
     }
 
     public static NormalDistribution getNormalDistributionForBreeding(int levelOne, int levelTwo) {
-        return getNormalDistributionForBreeding((levelOne + levelTwo) / 2);
+        return getNormalDistributionForBreeding( (levelOne + levelTwo) / 2.0);
     }
 
     public static NormalDistribution getNormalDistributionForBreeding(double avgLevel) {
@@ -154,8 +160,8 @@ public class PetManager {
             this.loadPetCommands(connection);
             this.loadPetBreeding(connection);
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
-            LOGGER.error("Pet Manager -> Failed to load!");
+            log.error("Caught SQL exception", e);
+            log.error("Pet Manager -> Failed to load!");
         }
     }
 
@@ -170,7 +176,7 @@ public class PetManager {
                 this.petRaces.get(set.getInt("race")).add(new PetRace(set));
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
     }
 
@@ -180,7 +186,7 @@ public class PetManager {
                 this.petData.put(set.getInt("pet_type"), new PetData(set));
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
 
         this.loadPetItems(connection);
@@ -220,7 +226,7 @@ public class PetManager {
                 }
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
     }
 
@@ -229,15 +235,11 @@ public class PetManager {
             while (set.next()) {
                 if (set.getInt("pet_id") >= 0) {
                     if (this.petData.containsKey(set.getInt("pet_id"))) {
-                        PetVocalsType petVocalsType = PetVocalsType.valueOf(set.getString("type").toUpperCase());
+                        PetVocalsType petVocalsType = EnumUtils.getEnum(PetVocalsType.class, set.getString("type").toUpperCase());;
 
-                        if (petVocalsType != null) {
-                            this.petData.get(set.getInt("pet_id")).petVocals.get(petVocalsType).add(new PetVocal(set.getString("message")));
-                        } else {
-                            LOGGER.error("Unknown pet vocal type " + set.getString("type"));
-                        }
+                        this.petData.get(set.getInt("pet_id")).getPetVocals().get(petVocalsType).add(new PetVocal(set.getString("message")));
                     } else {
-                        LOGGER.error("Missing pet_actions table entry for pet id " + set.getInt("pet_id"));
+                        log.error("Missing pet_actions table entry for pet id " + set.getInt("pet_id"));
                     }
                 } else {
                     if (!PetData.generalPetVocals.containsKey(PetVocalsType.valueOf(set.getString("type").toUpperCase())))
@@ -247,7 +249,7 @@ public class PetManager {
                 }
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
     }
 
@@ -258,7 +260,7 @@ public class PetManager {
                 commandsList.put(set.getInt("command_id"), new PetCommand(set, this.petActions.get(set.getInt("command_id"))));
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
 
         try (Statement statement = connection.createStatement(); ResultSet set = statement.executeQuery("SELECT * FROM pet_commands ORDER BY pet_id ASC")) {
@@ -270,7 +272,7 @@ public class PetManager {
                 }
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
     }
 
@@ -280,38 +282,38 @@ public class PetManager {
                 this.breedingPetType.put(set.getInt("pet_id"), set.getInt("offspring_id"));
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
 
         try (Statement statement = connection.createStatement(); ResultSet set = statement.executeQuery("SELECT * FROM pet_breeding_races")) {
             while (set.next()) {
                 PetBreedingReward reward = new PetBreedingReward(set);
-                if (!this.breedingReward.containsKey(reward.petType)) {
-                    this.breedingReward.put(reward.petType, new TIntObjectHashMap<>());
+                if (!this.breedingReward.containsKey(reward.getPetType())) {
+                    this.breedingReward.put(reward.getPetType(), new TIntObjectHashMap<>());
                 }
 
-                if (!this.breedingReward.get(reward.petType).containsKey(reward.rarityLevel)) {
-                    this.breedingReward.get(reward.petType).put(reward.rarityLevel, new ArrayList<>());
+                if (!this.breedingReward.get(reward.getPetType()).containsKey(reward.getRarityLevel())) {
+                    this.breedingReward.get(reward.getPetType()).put(reward.getRarityLevel(), new ArrayList<>());
                 }
 
-                this.breedingReward.get(reward.petType).get(reward.rarityLevel).add(reward);
+                this.breedingReward.get(reward.getPetType()).get(reward.getRarityLevel()).add(reward);
             }
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
     }
 
     public THashSet<PetRace> getBreeds(String petName) {
         if (!petName.startsWith("a0 pet")) {
-            LOGGER.error("Pet " + petName + " not found. Make sure it matches the pattern \"a0 pet<pet_id>\"!");
+            log.error("Pet " + petName + " not found. Make sure it matches the pattern \"a0 pet<pet_id>\"!");
             return null;
         }
 
         try {
-            int petId = Integer.valueOf(petName.split("t")[1]);
+            int petId = Integer.parseInt(petName.split("t")[1]);
             return this.petRaces.get(petId);
         } catch (Exception e) {
-            LOGGER.error("Caught exception", e);
+            log.error("Caught exception", e);
         }
 
         return null;
@@ -326,18 +328,15 @@ public class PetManager {
 
         TIntObjectHashMap<ArrayList<PetBreedingReward>> offspringList = this.breedingReward.get(pet.getPetData().getType());
 
-        offspringList.forEachEntry(new TIntObjectProcedure<ArrayList<PetBreedingReward>>() {
-            @Override
-            public boolean execute(int i, ArrayList<PetBreedingReward> petBreedingRewards) {
-                for (PetBreedingReward reward : petBreedingRewards) {
-                    if (reward.breed == pet.getRace()) {
-                        rarityLevel[0] = i;
-                        return false;
-                    }
+        offspringList.forEachEntry((i, petBreedingRewards) -> {
+            for (PetBreedingReward reward : petBreedingRewards) {
+                if (reward.getBreed() == pet.getRace()) {
+                    rarityLevel[0] = i;
+                    return false;
                 }
-
-                return true;
             }
+
+            return true;
         });
 
         return 4 - rarityLevel[0];
@@ -349,7 +348,7 @@ public class PetManager {
                 return this.petData.get(type);
             } else {
                 try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-                    LOGGER.error("Missing petdata for type " + type + ". Adding this to the database...");
+                    log.error("Missing petdata for type " + type + ". Adding this to the database...");
                     try (PreparedStatement statement = connection.prepareStatement("INSERT INTO pet_actions (pet_type) VALUES (?)")) {
                         statement.setInt(1, type);
                         statement.execute();
@@ -361,13 +360,13 @@ public class PetManager {
                             if (set.next()) {
                                 PetData petData = new PetData(set);
                                 this.petData.put(type, petData);
-                                LOGGER.error("Missing petdata for type " + type + " added to the database!");
+                                log.error("Missing petdata for type " + type + " added to the database!");
                                 return petData;
                             }
                         }
                     }
                 } catch (SQLException e) {
-                    LOGGER.error("Caught SQL exception", e);
+                    log.error("Caught SQL exception", e);
                 }
             }
         }
@@ -392,23 +391,23 @@ public class PetManager {
     }
 
     public Pet createPet(Item item, String name, String race, String color, GameClient client) {
-        int type = Integer.valueOf(item.getName().toLowerCase().replace("a0 pet", ""));
+        int type = Integer.parseInt(item.getName().toLowerCase().replace("a0 pet", ""));
 
         if (this.petData.containsKey(type)) {
             Pet pet;
             if (type == 15)
-                pet = new HorsePet(type, Integer.valueOf(race), color, name, client.getHabbo().getHabboInfo().getId());
+                pet = new HorsePet(type, Integer.parseInt(race), color, name, client.getHabbo().getHabboInfo().getId());
             else if (type == 16)
                 pet = this.createMonsterplant(null, client.getHabbo(), false, null, 0);
             else
                 pet = new Pet(type,
-                        Integer.valueOf(race),
+                        Integer.parseInt(race),
                         color,
                         name,
                         client.getHabbo().getHabboInfo().getId()
                 );
 
-            pet.needsUpdate = true;
+            pet.setNeedsUpdate(true);
             pet.run();
             return pet;
         }
@@ -422,7 +421,7 @@ public class PetManager {
     public Pet createPet(int type, int race, String name, GameClient client) {
         if (this.petData.containsKey(type)) {
             Pet pet = new Pet(type, race, "FFFFFF", name, client.getHabbo().getHabboInfo().getId());
-            pet.needsUpdate = true;
+            pet.setNeedsUpdate(true);
             pet.run();
             return pet;
         }
@@ -446,7 +445,7 @@ public class PetManager {
         pet.setRoom(room);
         pet.setRoomUnit(new RoomUnit());
         pet.getRoomUnit().setPathFinderRoom(room);
-        pet.needsUpdate = true;
+        pet.setNeedsUpdate(true);
         pet.run();
         return pet;
     }
@@ -465,7 +464,7 @@ public class PetManager {
         pet.setRoom(room);
         pet.setRoomUnit(new RoomUnit());
         pet.getRoomUnit().setPathFinderRoom(room);
-        pet.needsUpdate = true;
+        pet.setNeedsUpdate(true);
         pet.run();
 
         return pet;
@@ -485,7 +484,7 @@ public class PetManager {
         pet.setRoom(room);
         pet.setRoomUnit(new RoomUnit());
         pet.getRoomUnit().setPathFinderRoom(room);
-        pet.needsUpdate = true;
+        pet.setNeedsUpdate(true);
         pet.run();
 
         return pet;
@@ -501,10 +500,6 @@ public class PetManager {
         return color;
     }
 
-    private int randomLeprechaunColor() {
-        return Emulator.getRandom().nextInt(2) == 1 ? 19 : 27;
-    }
-
     private int randomGnomeSkinColor() {
         return skins[Emulator.getRandom().nextInt(skins.length)];
     }
@@ -514,7 +509,7 @@ public class PetManager {
             statement.setInt(1, pet.getId());
             return statement.execute();
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            log.error("Caught SQL exception", e);
         }
 
         return false;
