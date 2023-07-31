@@ -326,6 +326,26 @@ public class HabboStats implements Runnable {
         return stats;
     }
 
+    public void removeVoteRoom(int roomId) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("DELETE FROM room_votes WHERE user_id = ? AND room_id = ? LIMIT 1")) {
+            statement.setInt(1, this.habboInfo.getId());
+            statement.setInt(2, roomId);
+            statement.execute();
+        } catch (SQLException e) {
+                LOGGER.error("Caught SQL exception", e);
+                return;
+        }
+
+        TIntArrayStack updateVotes = new TIntArrayStack();
+
+        for (int id : this.votedRooms.toArray()){
+            if(id != roomId) updateVotes.push(id);
+        }
+
+        this.votedRooms.clear();
+        this.votedRooms = updateVotes;
+    }
+
     @Override
     public void run() {
         // Find difference between last sync and update with a new timestamp.

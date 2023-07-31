@@ -15,6 +15,7 @@ public class MarketPlaceOffer implements Runnable {
 
     public int avarage;
     public int count;
+    private String ownerName;
     private int offerId;
     private Item baseItem;
     private int itemId;
@@ -27,6 +28,7 @@ public class MarketPlaceOffer implements Runnable {
     private boolean needsUpdate = false;
 
     public MarketPlaceOffer(ResultSet set, boolean privateOffer) throws SQLException {
+        this.ownerName = set.getString("username");
         this.offerId = set.getInt("id");
         this.price = set.getInt("price");
         this.timestamp = set.getInt("timestamp");
@@ -48,6 +50,7 @@ public class MarketPlaceOffer implements Runnable {
     }
 
     public MarketPlaceOffer(HabboItem item, int price, Habbo habbo) {
+        this.ownerName = habbo.getHabboInfo().getUsername();
         this.price = price;
         this.baseItem = item.getBaseItem();
         this.itemId = item.getId();
@@ -92,6 +95,10 @@ public class MarketPlaceOffer implements Runnable {
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
         }
+    }
+
+    public String getOwnerName(){
+        return this.ownerName;
     }
 
     public int getOfferId() {

@@ -39,6 +39,7 @@ public class MarketplaceOffersComposer extends MessageComposer {
             this.response.appendInt(0);
             this.response.appendInt(MarketPlace.calculateCommision(offer.avarage));
             this.response.appendInt(offer.count);
+            this.response.appendString(offer.getOwnerName());
 
             total += offer.count;
         }

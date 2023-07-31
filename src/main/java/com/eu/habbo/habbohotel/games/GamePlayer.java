@@ -45,6 +45,28 @@ public class GamePlayer {
         }
     }
 
+    public synchronized void removeScore(int amount) {
+        removeScore(amount, false);
+    }
+
+    public synchronized void removeScore(int amount, boolean isWired) {
+        if (habbo.getHabboInfo().getGamePlayer() != null && this.habbo.getHabboInfo().getCurrentGame() != null && this.habbo.getHabboInfo().getCurrentRoom().getGame(this.habbo.getHabboInfo().getCurrentGame()).getTeamForHabbo(this.habbo) != null) {
+
+            System.out.println(this.score);
+            this.score -= amount;
+            System.out.println(this.score);
+
+            if (this.score < 0) this.score = 0;
+
+            if(isWired && this.score > 0) {
+                System.out.println("hola");
+                this.wiredScore -= amount;
+            }
+
+            WiredHandler.handle(WiredTriggerType.SCORE_ACHIEVED, this.habbo.getRoomUnit(), this.habbo.getHabboInfo().getCurrentRoom(), new Object[]{this.habbo.getHabboInfo().getCurrentRoom().getGame(this.habbo.getHabboInfo().getCurrentGame()).getTeamForHabbo(this.habbo).getTotalScore(), -amount});
+        }
+    }
+
     public Habbo getHabbo() {
         return this.habbo;
     }

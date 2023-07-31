@@ -49,6 +49,7 @@ import com.eu.habbo.plugin.events.users.HabboAddedToRoomEvent;
 import com.eu.habbo.plugin.events.users.UserEnterRoomEvent;
 import com.eu.habbo.plugin.events.users.UserExitRoomEvent;
 import gnu.trove.iterator.TIntObjectIterator;
+import gnu.trove.list.TIntList;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.procedure.TIntProcedure;
 import gnu.trove.procedure.TObjectProcedure;
@@ -286,6 +287,28 @@ public class RoomManager {
         return rooms;
     }
 
+    public List<Room> getRoomsForHabboFavorite(String username) {
+        Habbo h = Emulator.getGameEnvironment().getHabboManager().getHabbo(username);
+        if (h != null) {
+            return this.getRoomsForHabbo(h);
+        }
+
+        List<Room> rooms = new ArrayList<>();
+
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("SELECT * FROM rooms WHERE owner_name = ? ORDER BY id DESC LIMIT 25")) {
+            statement.setString(1, username);
+            try (ResultSet set = statement.executeQuery()) {
+                while (set.next()) {
+                    rooms.add(this.loadRoom(set.getInt("id")));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception", e);
+        }
+
+        return rooms;
+    }
+
     public Room loadRoom(int id) {
         return loadRoom(id, false);
     }
@@ -437,8 +460,22 @@ public class RoomManager {
 
     public void voteForRoom(Habbo habbo, Room room) {
         if (habbo.getHabboInfo().getCurrentRoom() != null && room != null && habbo.getHabboInfo().getCurrentRoom() == room) {
-            if (this.hasVotedForRoom(habbo, room))
+            if (this.hasVotedForRoom(habbo, room)){
+                for (int i : habbo.getHabboStats().votedRooms.toArray()) {
+                    if (i == room.getId()){
+
+                        room.setScore(room.getScore() - 1);
+                        room.setNeedsUpdate(true);
+                        habbo.getHabboStats().removeVoteRoom(room.getId());
+
+                        for (Habbo h : room.getHabbos()) {
+                            h.getClient().sendResponse(new RoomScoreComposer(room.getScore(), !this.hasVotedForRoom(h, room)));
+                        }
+                    }
+                }
+
                 return;
+            }
 
             UserVoteRoomEvent event = new UserVoteRoomEvent(room, habbo);
             if (Emulator.getPluginManager().fireEvent(event).isCancelled()) return;
@@ -468,7 +505,6 @@ public class RoomManager {
             if (i == room.getId())
                 return true;
         }
-
         return false;
     }
 
@@ -536,6 +572,7 @@ public class RoomManager {
                 (room.hasGuild() && room.getGuildRightLevel(habbo).isGreaterThan(RoomRightLevels.GUILD_RIGHTS)) ||
                 (room.getState().equals(RoomState.INVISIBLE) && habbo.getHabboStats().cache.get("AmongUsGame") != null)) {
             this.openRoom(habbo, room, doorLocation);
+            habbo.getClient().sendResponse(new FavoriteRoomChangedComposer(room.getId(), habbo.getHabboStats().hasFavoriteRoom(room.getId())));
         } else if (room.getState() == RoomState.LOCKED) {
             boolean rightsFound = false;
 
@@ -559,8 +596,10 @@ public class RoomManager {
             habbo.getClient().sendResponse(new DoorbellAddUserComposer(""));
             room.addToQueue(habbo);
         } else if (room.getState() == RoomState.PASSWORD) {
-            if (room.getPassword().equalsIgnoreCase(password))
+            if (room.getPassword().equalsIgnoreCase(password)){
                 this.openRoom(habbo, room, doorLocation);
+                habbo.getClient().sendResponse(new FavoriteRoomChangedComposer(room.getId(), habbo.getHabboStats().hasFavoriteRoom(room.getId())));
+            }
             else {
                 habbo.getClient().sendResponse(new GenericErrorMessagesComposer(GenericErrorMessagesComposer.WRONG_PASSWORD_USED));
                 habbo.getClient().sendResponse(new HotelViewComposer());
@@ -1391,6 +1430,37 @@ public class RoomManager {
             if (room.isPromoted()) {
                 r.add(room);
             }
+        }
+
+        return r;
+    }
+
+    public ArrayList<Room> getRoomsFavorites(Habbo habbo) {
+        ArrayList<Room> r = new ArrayList<>();
+        TIntList rFavorites = habbo.getHabboStats().getFavoriteRooms();
+
+        if (rFavorites.isEmpty()){
+            return r;
+        }
+
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+             PreparedStatement statement = connection.prepareStatement("SELECT * FROM rooms WHERE id = ?")) {
+                for(Integer roomId : rFavorites.toArray()){
+                statement.setInt(1, roomId);
+
+                try (ResultSet set = statement.executeQuery()) {
+                    while (set.next()) {
+                        if (this.activeRooms.containsKey(set.getInt("id"))) {
+                            r.add(this.activeRooms.get(set.getInt("id")));
+                        } else {
+                            r.add(new Room(set));
+                        }
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception", e);
         }
 
         return r;

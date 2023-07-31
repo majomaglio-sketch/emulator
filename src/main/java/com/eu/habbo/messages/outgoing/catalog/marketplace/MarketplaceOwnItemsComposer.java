@@ -57,6 +57,7 @@ public class MarketplaceOwnItemsComposer extends MessageComposer {
                     this.response.appendInt(0);
 
                 this.response.appendInt(0);
+                this.response.appendString(offer.getOwnerName());
             } catch (Exception e) {
                 LOGGER.error("Caught exception", e);
             }

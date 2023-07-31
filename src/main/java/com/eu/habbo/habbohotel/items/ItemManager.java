@@ -245,6 +245,7 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("wf_act_dance", WiredEffectDance.class));
         this.interactionsList.add(new ItemInteraction("wf_act_fix_room", WiredEffectFixRoom.class));
         this.interactionsList.add(new ItemInteraction("wf_act_closedices", WiredEffectCloseDices.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_remove_score", WiredEffectRemoveScore.class));
 
         this.interactionsList.add(new ItemInteraction("wf_cnd_has_furni_on", WiredConditionFurniHaveFurni.class));
         this.interactionsList.add(new ItemInteraction("wf_cnd_furnis_hv_avtrs", WiredConditionFurniHaveHabbo.class));
@@ -393,7 +394,8 @@ public class ItemManager {
                     //Item proxyItem =
                     int id = set.getInt("id");
                     if (!this.items.containsKey(id))
-                        this.items.put(id, new Item(set));
+                        this.
+                                items.put(id, new Item(set));
                     else
                         this.items.get(id).update(set);
                 } catch (Exception e) {

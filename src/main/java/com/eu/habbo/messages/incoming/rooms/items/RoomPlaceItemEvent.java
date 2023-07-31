@@ -55,7 +55,6 @@ public class RoomPlaceItemEvent extends MessageHandler {
 
         if (item.getBaseItem().getInteractionType().getType().getName().equalsIgnoreCase("wf_act_give_score")){
            Integer xd = (int) room.getFloorItems().stream().filter(x -> x.getBaseItem().getInteractionType().getName().equals(item.getBaseItem().getInteractionType().getName())).count();
-           System.out.println("xd");
            if(xd != null && xd > 1){
                 return;
            }

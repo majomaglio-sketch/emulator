@@ -153,7 +153,7 @@ public class NavigatorManager {
                 rooms = Emulator.getGameEnvironment().getRoomManager().getPopularRooms(Emulator.getConfig().getInt("hotel.navigator.popular.amount"));
                 break;
             case "categories":
-                rooms = Emulator.getGameEnvironment().getRoomManager().getRoomsPromoted();
+                rooms = Emulator.getGameEnvironment().getRoomManager().getRoomsFavorites(habbo);
                 break;
             case "with_friends":
                 rooms = Emulator.getGameEnvironment().getRoomManager().getRoomsWithFriendsIn(habbo, 25);

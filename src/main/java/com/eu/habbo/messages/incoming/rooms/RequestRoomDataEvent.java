@@ -21,6 +21,7 @@ public class RequestRoomDataEvent extends MessageHandler {
 
             //this.client.getHabbo().getHabboInfo().getCurrentRoom() != room
             this.client.sendResponse(new RoomDataComposer(room, this.client.getHabbo(), true, unknown));
+
         }
     }
 }

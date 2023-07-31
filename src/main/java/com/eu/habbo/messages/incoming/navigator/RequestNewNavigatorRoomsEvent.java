@@ -29,7 +29,6 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
 
         if (filter == null) {
             List<Room> rooms = Emulator.getGameEnvironment().getNavigatorManager().getRoomsForCategory(view, this.client.getHabbo());
-
             if (rooms != null) {
                 List<SearchResultList> resultLists = new ArrayList<>();
                 resultLists.add(new SearchResultList(0, view, query, SearchAction.NONE, this.client.getHabbo().getHabboStats().navigatorWindowSettings.getListModeForCategory(view, ListMode.LIST), this.client.getHabbo().getHabboStats().navigatorWindowSettings.getDisplayModeForCategory(view, DisplayMode.VISIBLE), rooms, true, true, DisplayOrder.ACTIVITY, -1));

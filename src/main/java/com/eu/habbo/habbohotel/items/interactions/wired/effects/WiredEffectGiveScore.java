@@ -2,27 +2,26 @@ package com.eu.habbo.habbohotel.items.interactions.wired.effects;
 
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
-import com.eu.habbo.habbohotel.games.Game;
 import com.eu.habbo.habbohotel.items.Item;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredEffect;
+import com.eu.habbo.habbohotel.items.interactions.InteractionWiredHighscore;
 import com.eu.habbo.habbohotel.items.interactions.InteractionWiredTrigger;
 import com.eu.habbo.habbohotel.items.interactions.wired.WiredSettings;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomUnit;
 import com.eu.habbo.habbohotel.users.Habbo;
+import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.habbohotel.wired.WiredEffectType;
 import com.eu.habbo.habbohotel.wired.WiredHandler;
-import com.eu.habbo.messages.ClientMessage;
+import com.eu.habbo.habbohotel.wired.highscores.WiredHighscoreDataEntry;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.incoming.wired.WiredSaveException;
-import gnu.trove.iterator.TObjectIntIterator;
 import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.TObjectIntHashMap;
 import gnu.trove.procedure.TObjectProcedure;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,52 +47,28 @@ public class WiredEffectGiveScore extends InteractionWiredEffect {
         Habbo habbo = room.getHabbo(roomUnit);
 
         if (habbo != null && habbo.getHabboInfo().getCurrentGame() != null) {
-            Game game = room.getGame(habbo.getHabboInfo().getCurrentGame());
+            if (habbo.getHabboInfo().getGamePlayer() != null) {
+                habbo.getHabboInfo().getGamePlayer().addScore(this.score);
 
-            if (game == null)
-                return false;
+                ArrayList<Integer> list = new ArrayList<>(1);
 
-            int gameStartTime = game.getStartTime();
+                list.add(habbo.getHabboInfo().getId());
 
-            TObjectIntMap<Map.Entry<Integer, Integer>> dataClone = new TObjectIntHashMap<>(this.data);
+                //habbo.getHabboInfo().getGamePlayer().reset();
 
-            TObjectIntIterator<Map.Entry<Integer, Integer>> iterator = dataClone.iterator();
+                for (HabboItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionWiredHighscore.class)) {
+                    Emulator.getGameEnvironment().getItemManager().getHighscoreManager().addHighscoreData(new WiredHighscoreDataEntry(item.getId(), list, habbo.getHabboInfo().getGamePlayer().getScore(), true, Emulator.getIntUnixTimestamp()));
+                }
 
-            for (int i = dataClone.size(); i-- > 0; ) {
-                iterator.advance();
+                habbo.getHabboInfo().getGamePlayer().reset();
 
-                Map.Entry<Integer, Integer> map = iterator.key();
-
-                if (map.getValue() == habbo.getHabboInfo().getId()) {
-                    if (map.getKey() == gameStartTime) {
-                        if (iterator.value() < this.count) {
-                            iterator.setValue(iterator.value() + 1);
-
-                            habbo.getHabboInfo().getGamePlayer().addScore(this.score, true);
-
-                            return true;
-                        }
-                    } else {
-                        iterator.remove();
-                    }
+                for (HabboItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionWiredHighscore.class)) {
+                    ((InteractionWiredHighscore)item).reloadData();
+                    room.updateItem(item);
                 }
             }
-
-            try {
-                this.data.put(new AbstractMap.SimpleEntry<>(gameStartTime, habbo.getHabboInfo().getId()), 1);
-            }
-            catch(IllegalArgumentException e) {
-
-            }
-
-
-            if (habbo.getHabboInfo().getGamePlayer() != null) {
-                habbo.getHabboInfo().getGamePlayer().addScore(this.score, true);
-            }
-
             return true;
         }
-
         return false;
     }
 
