@@ -4825,6 +4825,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
             // )
         }
+
         //Place at new position
 
         double height;
@@ -4856,6 +4857,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         item.setX(tile.x);
         item.setY(tile.y);
         item.setZ(height);
+
         if (magicTile) {
             item.setZ(tile.z);
             item.setExtradata("" + item.getZ() * 100);
@@ -4903,6 +4905,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                 }
             }
         }
+
         return FurnitureMovementError.NONE;
     }
 

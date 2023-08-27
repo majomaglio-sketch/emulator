@@ -57,8 +57,9 @@ public class Bot implements Runnable {
 
     private boolean needsUpdate;
 
-
     private transient int followingHabboId;
+    public Habbo welcomeUser;
+    public boolean finishWelcome = false;
 
     public Bot(int id, String name, String motto, String figure, HabboGender gender, int ownerId, String ownerName) {
         this.id = id;
@@ -170,6 +171,8 @@ public class Bot implements Runnable {
     }
 
     public void cycle(boolean allowBotsWalk) {
+        if(finishWelcome) return;
+
         if (this.roomUnit != null) {
             if (allowBotsWalk && this.canWalk) {
                 if (!this.roomUnit.isWalking()) {
@@ -187,24 +190,45 @@ public class Bot implements Runnable {
 
             if (!this.chatLines.isEmpty() && this.chatTimeOut <= Emulator.getIntUnixTimestamp() && this.chatAuto) {
                 if (this.room != null) {
-                    this.lastChatIndex = (this.chatRandom ? (short) Emulator.getRandom().nextInt(this.chatLines.size()) : (this.lastChatIndex == (this.chatLines.size() - 1) ? 0 : this.lastChatIndex++));
+
+                    if(this.chatRandom){
+                        this.lastChatIndex = (short) Emulator.getRandom().nextInt(this.chatLines.size());
+                    }
 
                     if (this.lastChatIndex >= this.chatLines.size()) {
                         this.lastChatIndex = 0;
                     }
 
-                    String message = this.chatLines.get(this.lastChatIndex)
-                            .replace(Emulator.getTexts().getValue("wired.variable.owner", "%owner%"), this.room.getOwnerName())
-                            .replace(Emulator.getTexts().getValue("wired.variable.item_count", "%item_count%"), this.room.itemCount() + "")
-                            .replace(Emulator.getTexts().getValue("wired.variable.name", "%name%"), this.name)
-                            .replace(Emulator.getTexts().getValue("wired.variable.roomname", "%roomname%"), this.room.getName())
-                            .replace(Emulator.getTexts().getValue("wired.variable.user_count", "%user_count%"), this.room.getUserCount() + "");
+                    String message = this.chatLines.get(this.lastChatIndex);
 
-                    if(!WiredHandler.handle(WiredTriggerType.SAY_SOMETHING, this.getRoomUnit(), room, new Object[]{ message })) {
-                        this.talk(message);
+                    if(message != null){
+                        message.replace(Emulator.getTexts().getValue("wired.variable.owner", "%owner%"), this.room.getOwnerName())
+                                .replace(Emulator.getTexts().getValue("wired.variable.item_count", "%item_count%"), this.room.itemCount() + "")
+                                .replace(Emulator.getTexts().getValue("wired.variable.name", "%name%"), this.name)
+                                .replace(Emulator.getTexts().getValue("wired.variable.roomname", "%roomname%"), this.room.getName())
+                                .replace(Emulator.getTexts().getValue("wired.variable.user_count", "%user_count%"), this.room.getUserCount() + "");
+
+                        if(!WiredHandler.handle(WiredTriggerType.SAY_SOMETHING, this.getRoomUnit(), room, new Object[]{ message })) {
+                            this.talk(message);
+                        }
+
+                        if(!this.chatRandom){
+                            this.lastChatIndex++;
+                        }
+
+                        if(welcomeUser != null && this.roomUnit != null && this.lastChatIndex == 7){
+                            this.finishWelcome = true;
+                            this.room.sendComposer(new RoomUserActionComposer(this.roomUnit, RoomUserAction.WAVE).compose());
+                            this.welcomeUser.giveCredits(10000);
+                            this.welcomeUser.givePoints(5, 2000);
+                            this.welcomeUser.getHabboInfo().updateBotWelcome();
+                            this.welcomeUser = null;
+
+                            Emulator.getThreading().run(() -> this.room.removeBot(this), 2000);
+                        }
+
+                        this.chatTimeOut = Emulator.getIntUnixTimestamp() + this.chatDelay;
                     }
-
-                    this.chatTimeOut = Emulator.getIntUnixTimestamp() + this.chatDelay;
                 }
             }
         }
@@ -287,6 +311,10 @@ public class Bot implements Runnable {
 
     public int getBubbleId() {
         return bubble;
+    }
+
+    public void setBubbleId(RoomChatMessageBubbles bubble) {
+        this.bubble = bubble.getType();
     }
 
     public void setName(String name) {

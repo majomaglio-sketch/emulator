@@ -103,6 +103,8 @@ public class GameEnvironment {
         this.subscriptionScheduler = new SubscriptionScheduler();
         Emulator.getThreading().run(this.subscriptionScheduler);
 
+        BonusRarePointsScheduler.getInstance().initialize();
+
         LOGGER.info("GameEnvironment -> Loaded!");
     }
 
@@ -121,6 +123,8 @@ public class GameEnvironment {
         this.hotelViewManager.dispose();
         this.subscriptionManager.dispose();
         this.calendarManager.dispose();
+
+        BonusRarePointsScheduler.getInstance().stop();
         LOGGER.info("GameEnvironment -> Disposed!");
     }
 
