@@ -55,6 +55,8 @@ public class BonusRarePointsScheduler implements Runnable{
 
                         if(needsReward){
                             habbo.giveBonusPoints(BONUS_POINT_DEFAULT);
+                            habbo.getHabboStats().cache.remove(KEY_LAST_REWARD_POINT);
+                            habbo.getHabboStats().cache.put(KEY_LAST_REWARD_POINT, Emulator.getIntUnixTimestamp());
                         }
                     }
                 } catch (Exception e) {
