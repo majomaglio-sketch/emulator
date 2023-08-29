@@ -246,6 +246,7 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("wf_act_fix_room", WiredEffectFixRoom.class));
         this.interactionsList.add(new ItemInteraction("wf_act_closedices", WiredEffectCloseDices.class));
         this.interactionsList.add(new ItemInteraction("wf_act_remove_score", WiredEffectRemoveScore.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_mixing", WiredEffectMixing.class));
 
         this.interactionsList.add(new ItemInteraction("wf_cnd_has_furni_on", WiredConditionFurniHaveFurni.class));
         this.interactionsList.add(new ItemInteraction("wf_cnd_furnis_hv_avtrs", WiredConditionFurniHaveHabbo.class));

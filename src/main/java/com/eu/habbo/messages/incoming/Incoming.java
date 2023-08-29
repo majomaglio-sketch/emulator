@@ -183,6 +183,7 @@ public class Incoming {
     public static final int BotPlaceEvent = 1592;
     public static final int SearchRoomsWithRightsEvent = 272;
     public static final int HotelViewRequestBonusRareEvent = 957;
+    public static final int HotelViewClaimBonusRareEvent = 958;
     public static final int GuildRemoveAdminEvent = 722;
     public static final int RequestRoomSettingsEvent = 3129;
     public static final int RequestOffersEvent = 2407;

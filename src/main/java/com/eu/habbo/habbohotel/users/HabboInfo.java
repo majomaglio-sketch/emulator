@@ -57,6 +57,8 @@ public class HabboInfo implements Runnable {
     private String machineID;
     private List<NavigatorSavedSearch> savedSearches = new ArrayList<>();
     private List<MessengerCategory> messengerCategories = new ArrayList<>();
+    private boolean botWelcome;
+    private int bonusPoints;
 
     public HabboInfo(ResultSet set) {
         try {
@@ -70,6 +72,9 @@ public class HabboInfo implements Runnable {
             this.ipRegister = set.getString("ip_register");
             this.ipLogin = set.getString("ip_current");
             this.rank = Emulator.getGameEnvironment().getPermissionsManager().getRank(set.getInt("rank"));
+
+            this.botWelcome = set.getString("bot_welcome").equals("1");
+            this.bonusPoints = set.getInt("bonus_points");
 
             if (this.rank == null) {
                 LOGGER.error("No existing rank found with id " + set.getInt("rank") + ". Make sure an entry in the permissions table exists.");
@@ -537,7 +542,7 @@ public class HabboInfo implements Runnable {
     public void run() {
         this.saveCurrencies();
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE users SET motto = ?, online = ?, look = ?, gender = ?, credits = ?, last_login = ?, last_online = ?, home_room = ?, ip_current = ?, `rank` = ?, machine_id = ?, username = ? WHERE id = ?")) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE users SET motto = ?, online = ?, look = ?, gender = ?, credits = ?, last_login = ?, last_online = ?, home_room = ?, ip_current = ?, `rank` = ?, machine_id = ?, username = ?, bot_welcome = ?, bonus_points = ? WHERE id = ?")) {
             statement.setString(1, this.motto);
             statement.setString(2, this.online ? "1" : "0");
             statement.setString(3, this.look);
@@ -550,7 +555,9 @@ public class HabboInfo implements Runnable {
             statement.setInt(10, this.rank != null ? this.rank.getId() : 1);
             statement.setString(11, this.machineID);
             statement.setString(12, this.username);
-            statement.setInt(13, this.id);
+            statement.setString(13, this.botWelcome ? "1" : "0");
+            statement.setInt(14, this.bonusPoints);
+            statement.setInt(15, this.id);
             statement.executeUpdate();
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
@@ -568,5 +575,28 @@ public class HabboInfo implements Runnable {
         }
 
         return HabboStats.load(this);
+    }
+
+    public boolean getBotWelcome(){
+        return this.botWelcome;
+    }
+
+    public void updateBotWelcome(){
+        this.botWelcome = true;
+        this.run();
+    }
+
+    public int getBonusPoints() {
+        return this.bonusPoints;
+    }
+
+    public void setBonusPoints(int bonusPoints) {
+        this.bonusPoints = bonusPoints;
+        this.run();
+    }
+
+    public void addBonusPoints(int bonusPoints) {
+        this.bonusPoints += bonusPoints;
+        this.run();
     }
 }

@@ -840,5 +840,4 @@ public class Pet implements ISerialize, Runnable {
         this.room = null;
         this.setNeedsUpdate(true);
     }
-
 }

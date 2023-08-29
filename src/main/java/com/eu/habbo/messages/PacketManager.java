@@ -353,6 +353,7 @@ public class PacketManager {
     private void registerHotelview() throws Exception {
         this.registerHandler(Incoming.HotelViewEvent, HotelViewEvent.class);
         this.registerHandler(Incoming.HotelViewRequestBonusRareEvent, HotelViewRequestBonusRareEvent.class);
+        this.registerHandler(Incoming.HotelViewClaimBonusRareEvent, HotelViewClaimBonusRareEvent.class);
         this.registerHandler(Incoming.RequestNewsListEvent, RequestNewsListEvent.class);
         this.registerHandler(Incoming.HotelViewDataEvent, HotelViewDataEvent.class);
         this.registerHandler(Incoming.HotelViewRequestBadgeRewardEvent, HotelViewRequestBadgeRewardEvent.class);

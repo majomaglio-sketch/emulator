@@ -49,6 +49,7 @@ public class Habbo implements Runnable {
 
     public boolean roomBypass = false;
 
+
     public Habbo(ResultSet set) {
         this.client = null;
         this.habboInfo = new HabboInfo(set);
@@ -270,6 +271,23 @@ public class Habbo implements Runnable {
         this.getHabboInfo().addCurrencyAmount(event.type, event.points);
         if (this.client != null)
             this.client.sendResponse(new UserPointsComposer(this.client.getHabbo().getHabboInfo().getCurrencyAmount(type), event.points, event.type));
+    }
+
+    public void giveBonusPoints(int bonusPoints) {
+        if (bonusPoints == 0)
+            return;
+
+        this.getHabboInfo().addBonusPoints(bonusPoints);
+
+        int points = Emulator.getConfig().getInt("hotel.bonus_rares.points", 120);
+        int missingPoints = points - habboInfo.getBonusPoints();
+
+        THashMap<String, String> keys = new THashMap<>();
+        keys.put("display", "BUBBLE");
+        keys.put("image", Emulator.getConfig().getValue("hotel.bonus_rares.bubble_image.url"));
+        keys.put("message", Emulator.getTexts().getValue("hotel.bonus_rares.bubble_message").replace("%bonuspoints%", bonusPoints + "").replace("%my_points%", habboInfo.getBonusPoints() + "").replace("%points_required%", String.valueOf(points)).replace("%missing_points%",  missingPoints + ""));
+        this.client.sendResponse(new BubbleAlertComposer("received_bonus_points", keys));
+
     }
 
 
