@@ -44,5 +44,6 @@ public enum CatalogPageLayouts {
     monkey,
     niko,
     mad_money,
-    rooms_sales
+    rooms_sales,
+    collector_park
 }

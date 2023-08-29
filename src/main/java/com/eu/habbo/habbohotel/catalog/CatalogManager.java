@@ -180,6 +180,9 @@ public class CatalogManager {
                     case rooms_sales:
                         this.put(layout.name().toLowerCase(), RoomSalesLayout.class);
                         break;
+                    case collector_park:
+                        this.put(layout.name().toLowerCase(), CollectorParkLayout.class);
+                        break;
                     case default_3x3:
                     default:
                         this.put("default_3x3", Default_3x3Layout.class);
