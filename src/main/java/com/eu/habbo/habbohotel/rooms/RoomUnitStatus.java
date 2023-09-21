@@ -79,7 +79,12 @@ public enum RoomUnitStatus {
     GROW_4("grw4"),
     GROW_5("grw5"),
     GROW_6("grw6"),
-    GROW_7("grw7");
+    GROW_7("grw7"),
+    SNOWWAR_DIE_BACK("swdieback", true),
+    SNOWWAR_DIE_FRONT("swdiefront", true),
+    SNOWWAR_PICK("swpick", true),
+    SNOWWAR_RUN("swrun", true),
+    SNOWWAR_THROW("swthrow", true);
 
     public final String key;
     public final boolean removeWhenWalking;

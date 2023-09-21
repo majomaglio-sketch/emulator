@@ -1671,6 +1671,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         } else {
             if (unit.hasStatus(RoomUnitStatus.MOVE) && !unit.animateWalk) {
                 unit.removeStatus(RoomUnitStatus.MOVE);
+                unit.removeStatus(RoomUnitStatus.SNOWWAR_RUN);
 
                 update = true;
             }

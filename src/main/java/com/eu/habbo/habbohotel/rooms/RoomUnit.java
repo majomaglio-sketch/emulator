@@ -80,6 +80,8 @@ public class RoomUnit {
     private RoomRightLevels rightsLevel = RoomRightLevels.NONE;
     private THashSet<Integer> overridableTiles;
 
+    private boolean isGameSnow;
+
     public RoomUnit() {
         this.id = 0;
         this.inRoom = false;
@@ -95,6 +97,7 @@ public class RoomUnit {
         this.isKicked = false;
         this.overridableTiles = new THashSet<>();
         this.timeInRoom = 0;
+        this.isGameSnow = false;
     }
 
     public void clearWalking() {
@@ -156,6 +159,8 @@ public class RoomUnit {
             if (this.status.remove(RoomUnitStatus.SIT) != null) this.statusUpdate = true;
             if (this.status.remove(RoomUnitStatus.MOVE) != null) this.statusUpdate = true;
             if (this.status.remove(RoomUnitStatus.LAY) != null) this.statusUpdate = true;
+
+            if (this.status.remove(RoomUnitStatus.SNOWWAR_PICK) != null) this.statusUpdate = true;
 
             for (Map.Entry<RoomUnitStatus, String> set : this.status.entrySet()) {
                 if (set.getKey().removeWhenWalking) {
@@ -328,7 +333,13 @@ public class RoomUnit {
 
             this.setPreviousLocation(this.getCurrentLocation());
 
-            this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+            if(isGameSnow){
+                this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+                this.setStatus(RoomUnitStatus.SNOWWAR_RUN, next.x + "," + next.y + "," + zHeight);
+            }else {
+                this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+            }
+
             if (habbo != null) {
                 if (habbo.getHabboInfo().getRiding() != null) {
                     RoomUnit ridingUnit = habbo.getHabboInfo().getRiding().getRoomUnit();
@@ -688,6 +699,10 @@ public class RoomUnit {
             return;
         }
 
+        if (this.status.containsKey(RoomUnitStatus.SNOWWAR_PICK)) {
+            return;
+        }
+
         if (!this.status.containsKey(RoomUnitStatus.SIT)) {
             this.bodyRotation = (RoomUserRotation.values()[Rotation.Calculate(this.getX(), this.getY(), location.x, location.y)]);
         }
@@ -813,5 +828,13 @@ public class RoomUnit {
 
     public void setMoveBlockingTask(ScheduledFuture moveBlockingTask) {
         this.moveBlockingTask = moveBlockingTask;
+    }
+
+    public boolean isGameSnow() {
+        return isGameSnow;
+    }
+
+    public void setGameSnow(boolean gameSnow) {
+        isGameSnow = gameSnow;
     }
 }

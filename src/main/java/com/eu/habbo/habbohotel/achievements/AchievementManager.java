@@ -22,8 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.*;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 public class AchievementManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(AchievementManager.class);
@@ -97,8 +96,16 @@ public class AchievementManager {
 
         AchievementLevel oldLevel = achievement.getLevelForProgress(currentProgress);
 
-        if (oldLevel != null && (oldLevel.level == achievement.levels.size() && currentProgress >= oldLevel.progress)) //Maximum achievement gotten.
+        if (oldLevel != null && (oldLevel.level == achievement.levels.size() && currentProgress >= oldLevel.progress)) { //Maximum achievement gotten.
+            List<String> list = new ArrayList<>(Arrays.asList(new String[]{"RoomEntry", "BattleBallWinner", "FreezeWinner", "FootballGoalScored", "RoomDecoFurniCount"}));
+
+            if(list.contains(achievement.name)){
+                habbo.getHabboStats().setProgress(achievement, currentProgress + amount);
+            }
+
             return;
+        }
+
 
         habbo.getHabboStats().setProgress(achievement, currentProgress + amount);
 
@@ -117,8 +124,7 @@ public class AchievementManager {
             }
         }
 
-        if (newLevel == null ||
-                (oldLevel != null && (oldLevel.level == newLevel.level && newLevel.level < achievement.levels.size()))) {
+        if (newLevel == null || (oldLevel != null && (oldLevel.level == newLevel.level && newLevel.level < achievement.levels.size()))) {
             habbo.getClient().sendResponse(new AchievementProgressComposer(habbo, achievement));
         } else {
             if (Emulator.getPluginManager().isRegistered(UserAchievementLeveledEvent.class, true)) {

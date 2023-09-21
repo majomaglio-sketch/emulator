@@ -98,7 +98,7 @@ public class RoomUserWalkEvent extends MessageHandler {
                         }
 
                         // Don't care
-                        if (habbo.getRoomUnit().hasStatus(RoomUnitStatus.LAY)) {
+                        if (habbo.getRoomUnit().hasStatus(RoomUnitStatus.LAY) || habbo.getRoomUnit().hasStatus(RoomUnitStatus.SNOWWAR_PICK)) {
                             if (room.getLayout().getTilesInFront(habbo.getRoomUnit().getCurrentLocation(), habbo.getRoomUnit().getBodyRotation().getValue(), 2).contains(tile))
                                 return;
                         }
@@ -145,7 +145,6 @@ public class RoomUserWalkEvent extends MessageHandler {
                         // This is where we set the end location and begin finding a path
                         if (tile.isWalkable() || room.canSitOrLayAt(tile.x, tile.y)) {
                             if (roomUnit.getMoveBlockingTask() != null) roomUnit.getMoveBlockingTask().get();
-
                             roomUnit.setGoalLocation(tile);
                         }
                     } else {
