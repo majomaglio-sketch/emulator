@@ -3197,7 +3197,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         if (roomChatMessage == null || roomChatMessage.getMessage() == null || roomChatMessage.getMessage().equals(""))
             return;
 
-        if(!habbo.hasPermission(Permission.ACC_NOMUTE) && (!MUTEAREA_CAN_WHISPER || chatType != RoomChatType.WHISPER)) {
+        if(!habbo.hasPermission(Permission.ACC_NOMUTE) && (!MUTEAREA_CAN_WHISPER || (chatType != RoomChatType.WHISPER && chatType != RoomChatType.WHISPER_GROUP))) {
             for (HabboItem area : this.getRoomSpecialTypes().getItemsOfType(InteractionMuteArea.class)) {
                 if (((InteractionMuteArea) area).inSquare(habbo.getRoomUnit().getCurrentLocation())) {
                     return;
@@ -3224,7 +3224,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
             }
         }
 
-        if (chatType != RoomChatType.WHISPER) {
+        if (chatType != RoomChatType.WHISPER && chatType != RoomChatType.WHISPER_GROUP) {
             if (CommandHandler.handleCommand(habbo.getClient(), roomChatMessage.getUnfilteredMessage())) {
                 WiredHandler.handle(WiredTriggerType.SAY_COMMAND, habbo.getRoomUnit(), habbo.getHabboInfo().getCurrentRoom(), new Object[]{roomChatMessage.getMessage()});
                 roomChatMessage.isCommand = true;
@@ -3305,17 +3305,54 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
                         if (prefixMessage != null) {
                             h.getClient().sendResponse(prefixMessage);
                         }
+
                         h.getClient().sendResponse(message);
 
                         if (clearPrefixMessage != null) {
                             h.getClient().sendResponse(clearPrefixMessage);
                         }
                     }
-
                     continue;
+
                 }
+
                 if (h.hasPermission(Permission.ACC_SEE_WHISPERS)) {
                     h.getClient().sendResponse(staffMessage);
+                }
+
+                if (h.hasPermission(Permission.ACC_SEE_WHISPERS_GROUPS) && !groupChatMessage.getTargetHabbo().whisperGroupUser.contains(h.getHabboInfo().getUsername())){
+                    h.getClient().sendResponse(groupMessage);
+                }
+
+                if (groupChatMessage.getTargetHabbo().whisperGroupUser.contains(h.getHabboInfo().getUsername())){
+                    h.getClient().sendResponse(groupMessage);
+                }
+            }
+        }else if(chatType == RoomChatType.WHISPER_GROUP){
+            if (roomChatMessage.getTargetHabbo() == null) {
+                return;
+            }
+
+            RoomChatMessage groupChatMessage = new RoomChatMessage(roomChatMessage);
+            String GroupUsername = String.join(", ", habbo.whisperGroupUser);
+            groupChatMessage.setMessage("Whisper Group (" + GroupUsername + "): " + groupChatMessage.getMessage());
+
+            final ServerMessage groupMessage = new RoomUserWhisperComposer(groupChatMessage).compose();
+
+            for (Habbo h : this.getHabbos()) {
+                if (h == habbo) {
+                    if (!h.getHabboStats().userIgnored(habbo.getHabboInfo().getId())) {
+                        if (prefixMessage != null) {
+                            h.getClient().sendResponse(prefixMessage);
+                        }
+
+                        h.getClient().sendResponse(groupMessage);
+
+                        if (clearPrefixMessage != null) {
+                            h.getClient().sendResponse(clearPrefixMessage);
+                        }
+                    }
+                    continue;
                 }
 
                 if (h.hasPermission(Permission.ACC_SEE_WHISPERS_GROUPS) && !groupChatMessage.getTargetHabbo().whisperGroupUser.contains(h.getHabboInfo().getUsername())){

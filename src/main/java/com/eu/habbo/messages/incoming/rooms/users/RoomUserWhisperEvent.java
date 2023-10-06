@@ -29,7 +29,14 @@ public class RoomUserWhisperEvent extends MessageHandler {
                     return;
                 }
 
-                this.client.getHabbo().getHabboInfo().getCurrentRoom().talk(this.client.getHabbo(), chatMessage, RoomChatType.WHISPER, true);
+                if (!this.client.getHabbo().getHabboStats().allowTalk() || chatMessage.getTargetHabbo() == null)
+                    return;
+
+                if (Emulator.getPluginManager().fireEvent(new UserTalkEvent(this.client.getHabbo(), chatMessage, RoomChatType.WHISPER_GROUP)).isCancelled()) {
+                    return;
+                }
+
+                this.client.getHabbo().getHabboInfo().getCurrentRoom().talk(this.client.getHabbo(), chatMessage, RoomChatType.WHISPER_GROUP, true);
 
                 return;
             }
