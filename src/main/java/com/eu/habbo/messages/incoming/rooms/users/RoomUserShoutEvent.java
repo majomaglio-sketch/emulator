@@ -23,6 +23,18 @@ public class RoomUserShoutEvent extends MessageHandler {
 
         RoomChatMessage message = new RoomChatMessage(this);
 
+        if (this.client.getHabbo().getHabboStats().getPinStaff() != null){
+            if(message.getMessage().equalsIgnoreCase(this.client.getHabbo().getHabboStats().getPinStaff().toLowerCase())) {
+                this.client.getHabbo().getHabboStats().setPinSuccess(true);
+                this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.success"), "pincode");
+                return;
+            }
+            else if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+                this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+                return;
+            }
+        }
+
         if (message.getMessage().length() <= RoomChatMessage.MAXIMUM_LENGTH) {
             if (Emulator.getPluginManager().fireEvent(new UserTalkEvent(this.client.getHabbo(), message, RoomChatType.SHOUT)).isCancelled()) {
                 return;

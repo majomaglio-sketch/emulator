@@ -1,5 +1,6 @@
 package com.eu.habbo.messages.incoming.rooms;
 
+import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.modtool.ScripterManager;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.messages.incoming.MessageHandler;
@@ -7,6 +8,11 @@ import com.eu.habbo.messages.incoming.MessageHandler;
 public class RoomWordFilterModifyEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         final int roomId = this.packet.readInt();
         final boolean add = this.packet.readBoolean();
         String word = this.packet.readString();

@@ -22,6 +22,10 @@ public class CatalogBuyClubDiscountEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
 
         Subscription subscription = this.client.getHabbo().getHabboStats().getSubscription(SubscriptionHabboClub.HABBO_CLUB);
 

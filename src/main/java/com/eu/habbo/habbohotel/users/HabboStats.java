@@ -103,6 +103,8 @@ public class HabboStats implements Runnable {
     public boolean gameMode = false;
     public List<Integer> dicePoints = new ArrayList<>();
     public boolean allowEmojis;
+    public String pinStaff = null;
+    public boolean pinSuccess = false;
 
     private HabboStats(ResultSet set, HabboInfo habboInfo) throws SQLException {
         this.cache = new THashMap<>(0);
@@ -158,6 +160,14 @@ public class HabboStats implements Runnable {
         this.lastHCPayday = set.getInt("last_hc_payday");
         this.hcGiftsClaimed = set.getInt("hc_gifts_claimed");
         this.allowEmojis = set.getString("allow_emojis").equalsIgnoreCase("1");
+
+        if(this.habboInfo.getRank().getId() >= Emulator.getConfig().getInt("rank.min.pinstaff", 3)){
+            String code = set.getString("pin_staff");
+            this.pinStaff = code.equalsIgnoreCase("0") ? null : code;
+            this.pinSuccess = false;
+        }
+
+
 
         this.nuxReward = this.nux;
 
@@ -827,5 +837,17 @@ public class HabboStats implements Runnable {
 
     public void addHabboOfferPurchase(HabboOfferPurchase offerPurchase) {
         this.offerCache.put(offerPurchase.getOfferId(), offerPurchase);
+    }
+
+    public boolean getPinSuccess(){
+        return this.pinSuccess;
+    }
+
+    public void setPinSuccess(boolean val) {
+        this.pinSuccess = val;
+    }
+
+    public String getPinStaff(){
+        return this.pinStaff;
     }
 }

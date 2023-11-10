@@ -9,6 +9,11 @@ import com.eu.habbo.plugin.events.users.UserSavedWardrobeEvent;
 public class SaveWardrobeEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         int slotId = this.packet.readInt();
         String look = this.packet.readString();
         String gender = this.packet.readString();

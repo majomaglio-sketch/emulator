@@ -12,6 +12,11 @@ import com.eu.habbo.messages.outgoing.rooms.RoomDataComposer;
 public class RoomStaffPickEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         if (this.client.getHabbo().hasPermission(Permission.ACC_STAFF_PICK)) {
             int roomId = this.packet.readInt();
 

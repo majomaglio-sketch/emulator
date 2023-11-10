@@ -13,6 +13,11 @@ import java.sql.SQLException;
 public class DeleteFurniEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
        int itemId = this.packet.readInt();
 
        if(itemId == 0) return;

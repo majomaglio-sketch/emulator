@@ -290,6 +290,22 @@ public class Habbo implements Runnable {
 
     }
 
+    public void sendBubbleAlert(String message){
+        THashMap<String, String> keys = new THashMap<>();
+        keys.put("display", "BUBBLE");
+        keys.put("image", "generic");
+        keys.put("message", message);
+        this.client.sendResponse(new BubbleAlertComposer("generic", keys));
+    }
+
+    public void sendBubbleAlert(String message, String imageKey){
+        THashMap<String, String> keys = new THashMap<>();
+        keys.put("display", "BUBBLE");
+        keys.put("image", imageKey);
+        keys.put("message", message);
+        this.client.sendResponse(new BubbleAlertComposer(imageKey, keys));
+    }
+
 
     public void whisper(String message) {
         this.whisper(message, this.habboStats.chatColor);

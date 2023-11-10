@@ -158,9 +158,12 @@ public class RoomUnit {
 
             if (this.status.remove(RoomUnitStatus.SIT) != null) this.statusUpdate = true;
             if (this.status.remove(RoomUnitStatus.MOVE) != null) this.statusUpdate = true;
+            if (this.status.remove(RoomUnitStatus.SNOWWAR_RUN) != null) this.statusUpdate = true;
             if (this.status.remove(RoomUnitStatus.LAY) != null) this.statusUpdate = true;
 
             if (this.status.remove(RoomUnitStatus.SNOWWAR_PICK) != null) this.statusUpdate = true;
+            if (this.status.remove(RoomUnitStatus.SNOWWAR_DIE_BACK) != null) this.statusUpdate = true;
+            if (this.status.remove(RoomUnitStatus.SNOWWAR_DIE_FRONT) != null) this.statusUpdate = true;
 
             for (Map.Entry<RoomUnitStatus, String> set : this.status.entrySet()) {
                 if (set.getKey().removeWhenWalking) {
@@ -333,11 +336,16 @@ public class RoomUnit {
 
             this.setPreviousLocation(this.getCurrentLocation());
 
-            if(isGameSnow){
-                this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+            if(this.getIsGameSnow()){
                 this.setStatus(RoomUnitStatus.SNOWWAR_RUN, next.x + "," + next.y + "," + zHeight);
-            }else {
-                this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+            }
+
+            this.setStatus(RoomUnitStatus.MOVE, next.x + "," + next.y + "," + zHeight);
+
+            if(this.getStatusMap().containsKey(RoomUnitStatus.SNOWWAR_RUN)){
+                this.removeStatus(RoomUnitStatus.MOVE);
+                this.removeStatus(RoomUnitStatus.SNOWWAR_RUN);
+                this.setStatus(RoomUnitStatus.SNOWWAR_RUN, next.x + "," + next.y + "," + zHeight);
             }
 
             if (habbo != null) {
@@ -356,7 +364,8 @@ public class RoomUnit {
                     }
                 }
             }
-            //room.sendComposer(new RoomUserStatusComposer(this).compose());
+
+            room.sendComposer(new RoomUserStatusComposer(this).compose());
 
             this.setZ(zHeight);
             this.setCurrentLocation(room.getLayout().getTile(next.x, next.y));
@@ -699,6 +708,10 @@ public class RoomUnit {
             return;
         }
 
+        if (this.status.containsKey(RoomUnitStatus.SNOWWAR_DIE_BACK) || this.status.containsKey(RoomUnitStatus.SNOWWAR_DIE_FRONT)) {
+            return;
+        }
+
         if (this.status.containsKey(RoomUnitStatus.SNOWWAR_PICK)) {
             return;
         }
@@ -830,7 +843,7 @@ public class RoomUnit {
         this.moveBlockingTask = moveBlockingTask;
     }
 
-    public boolean isGameSnow() {
+    public boolean getIsGameSnow() {
         return isGameSnow;
     }
 

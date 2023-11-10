@@ -1,5 +1,6 @@
 package com.eu.habbo.messages.incoming.rooms;
 
+import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.permissions.Permission;
 import com.eu.habbo.habbohotel.rooms.Room;
 import com.eu.habbo.habbohotel.rooms.RoomRightLevels;
@@ -13,6 +14,11 @@ import gnu.trove.procedure.TIntProcedure;
 public class RoomRemoveAllRightsEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         final Room room = this.client.getHabbo().getHabboInfo().getCurrentRoom();
 
         if (room == null || room.getId() != this.packet.readInt())

@@ -20,6 +20,18 @@ public class RoomUserWhisperEvent extends MessageHandler {
 
         RoomChatMessage chatMessage = new RoomChatMessage(this);
 
+        if (this.client.getHabbo().getHabboStats().getPinStaff() != null){
+            if(chatMessage.getMessage().equalsIgnoreCase(this.client.getHabbo().getHabboStats().getPinStaff().toLowerCase())) {
+                this.client.getHabbo().getHabboStats().setPinSuccess(true);
+                this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.success"), "pincode");
+                return;
+            }
+            else if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+                this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+                return;
+            }
+        }
+
         if (chatMessage.getMessage().length() <= RoomChatMessage.MAXIMUM_LENGTH) {
 
             if (chatMessage.getTargetGroup().equalsIgnoreCase("group")){

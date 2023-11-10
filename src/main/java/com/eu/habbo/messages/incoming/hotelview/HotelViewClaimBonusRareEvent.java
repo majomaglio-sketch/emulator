@@ -14,6 +14,11 @@ public class HotelViewClaimBonusRareEvent extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(HotelViewRequestBonusRareEvent.class);
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         int score = Emulator.getConfig().getInt("hotel.bonus_rares.points", 120);
 
         if (this.client.getHabbo().getHabboInfo().getBonusPoints() >= score) {

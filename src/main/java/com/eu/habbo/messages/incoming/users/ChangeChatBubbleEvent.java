@@ -8,6 +8,11 @@ import com.eu.habbo.messages.incoming.MessageHandler;
 public class ChangeChatBubbleEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
+        if(!this.client.getHabbo().getHabboStats().getPinSuccess() && this.client.getHabbo().getHabboStats().getPinStaff() != null) {
+            this.client.getHabbo().sendBubbleAlert(Emulator.getTexts().getValue("pin.code.required"), "pincode");
+            return;
+        }
+
         int chatBubble = this.packet.readInt();
 
         if (!this.client.getHabbo().hasPermission(Permission.ACC_ANYCHATCOLOR)) {
