@@ -60,6 +60,13 @@ public class HabboInfo implements Runnable {
     private boolean botWelcome;
     private int bonusPoints;
 
+    //customize
+    private int bannerId;
+    private int colorId;
+    private int iconId;
+    private int backgroundId;
+    private int borderId;
+
     public HabboInfo(ResultSet set) {
         try {
             this.id = set.getInt("id");
@@ -87,6 +94,13 @@ public class HabboInfo implements Runnable {
             this.homeRoom = set.getInt("home_room");
             this.lastOnline = set.getInt("last_online");
             this.machineID = set.getString("machine_id");
+
+            this.bannerId = set.getInt("banner");
+            this.colorId = set.getInt("color_id");
+            this.iconId = set.getInt("icon_id");
+            this.backgroundId = set.getInt("background_id");
+            this.borderId = set.getInt("border_id");
+
             this.online = false;
             this.currentRoom = null;
         } catch (SQLException e) {
@@ -542,7 +556,7 @@ public class HabboInfo implements Runnable {
     public void run() {
         this.saveCurrencies();
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE users SET motto = ?, online = ?, look = ?, gender = ?, credits = ?, last_login = ?, last_online = ?, home_room = ?, ip_current = ?, `rank` = ?, machine_id = ?, username = ?, bot_welcome = ?, bonus_points = ? WHERE id = ?")) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement("UPDATE users SET motto = ?, online = ?, look = ?, gender = ?, credits = ?, last_login = ?, last_online = ?, home_room = ?, ip_current = ?, `rank` = ?, machine_id = ?, username = ?, bot_welcome = ?, bonus_points = ?, banner = ?, color_id = ?, icon_id = ?, background_id = ?, border_id = ? WHERE id = ?")) {
             statement.setString(1, this.motto);
             statement.setString(2, this.online ? "1" : "0");
             statement.setString(3, this.look);
@@ -557,7 +571,12 @@ public class HabboInfo implements Runnable {
             statement.setString(12, this.username);
             statement.setString(13, this.botWelcome ? "1" : "0");
             statement.setInt(14, this.bonusPoints);
-            statement.setInt(15, this.id);
+            statement.setInt(15, this.bannerId);
+            statement.setInt(16, this.colorId);
+            statement.setInt(17, this.iconId);
+            statement.setInt(18, this.backgroundId);
+            statement.setInt(19, this.borderId);
+            statement.setInt(20, this.id);
             statement.executeUpdate();
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
@@ -597,6 +616,51 @@ public class HabboInfo implements Runnable {
 
     public void addBonusPoints(int bonusPoints) {
         this.bonusPoints += bonusPoints;
+        this.run();
+    }
+
+    public int getBannerId() {
+        return bannerId;
+    }
+
+    public void setBannerId(int bannerId) {
+        this.bannerId = bannerId;
+        this.run();
+    }
+
+    public int getColorId() {
+        return colorId;
+    }
+
+    public void setColorId(int colorId) {
+        this.colorId = colorId;
+        this.run();
+    }
+
+    public int getIconId() {
+        return iconId;
+    }
+
+    public void setIconId(int iconId) {
+        this.iconId = iconId;
+        this.run();
+    }
+
+    public int getBackgroundId() {
+        return backgroundId;
+    }
+
+    public void setBackgroundId(int backgroundId) {
+        this.backgroundId = backgroundId;
+        this.run();
+    }
+
+    public int getBorderId() {
+        return borderId;
+    }
+
+    public void setBorderId(int borderId) {
+        this.borderId = borderId;
         this.run();
     }
 }

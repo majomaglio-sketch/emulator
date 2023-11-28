@@ -8,6 +8,7 @@ import com.eu.habbo.habbohotel.campaign.calendar.CalendarManager;
 import com.eu.habbo.habbohotel.catalog.CatalogManager;
 import com.eu.habbo.habbohotel.commands.CommandHandler;
 import com.eu.habbo.habbohotel.crafting.CraftingManager;
+import com.eu.habbo.habbohotel.customize.CustomizeManager;
 import com.eu.habbo.habbohotel.guides.GuideManager;
 import com.eu.habbo.habbohotel.guilds.GuildManager;
 import com.eu.habbo.habbohotel.hotelview.HotelViewManager;
@@ -58,6 +59,7 @@ public class GameEnvironment {
     private SubscriptionManager subscriptionManager;
     private CalendarManager calendarManager;
     private EmojiManager emojiManager;
+    private CustomizeManager customizeManager;
 
     public void load() throws Exception {
         LOGGER.info("GameEnvironment -> Loading...");
@@ -67,6 +69,7 @@ public class GameEnvironment {
         this.hotelViewManager = new HotelViewManager();
         this.itemManager = new ItemManager();
         this.itemManager.load();
+        this.customizeManager = new CustomizeManager();
         this.botManager = new BotManager();
         this.petManager = new PetManager();
         this.guildManager = new GuildManager();
@@ -123,6 +126,7 @@ public class GameEnvironment {
         this.hotelViewManager.dispose();
         this.subscriptionManager.dispose();
         this.calendarManager.dispose();
+        this.customizeManager.dispose();
 
         BonusRarePointsScheduler.getInstance().stop();
         LOGGER.info("GameEnvironment -> Disposed!");
@@ -222,5 +226,8 @@ public class GameEnvironment {
 
     public EmojiManager getEmojiManager() {
         return emojiManager;
+    }
+    public CustomizeManager getCustomizeManager() {
+        return  customizeManager;
     }
 }

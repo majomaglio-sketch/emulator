@@ -2,6 +2,7 @@ package com.eu.habbo.messages.outgoing.rooms.users;
 
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.bots.Bot;
+import com.eu.habbo.habbohotel.customize.banner.Banner;
 import com.eu.habbo.habbohotel.guilds.Guild;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.messages.ServerMessage;
@@ -62,6 +63,11 @@ public class RoomUsersComposer extends MessageComposer {
 
             this.response.appendString("");
             this.response.appendInt(this.habbo.getHabboStats().getAchievementScore());
+
+            //Banner
+            Banner banner = this.habbo.getHabboCustomize().getBanners().get(this.habbo.getHabboInfo().getBannerId());
+            this.response.appendString(banner != null ? banner.getBannerCode() : "banner0");
+
             this.response.appendBoolean(true);
         } else if (this.habbos != null) {
             this.response.appendInt(this.habbos.size());
@@ -90,6 +96,11 @@ public class RoomUsersComposer extends MessageComposer {
                     this.response.appendString(name);
                     this.response.appendString("");
                     this.response.appendInt(habbo.getHabboStats().getAchievementScore());
+
+                    //Banner
+                    Banner banner = habbo.getHabboCustomize().getBanners().get(habbo.getHabboInfo().getBannerId());
+                    this.response.appendString(banner != null ? banner.getBannerCode() : "banner0");
+
                     this.response.appendBoolean(true);
                 }
             }

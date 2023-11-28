@@ -3271,8 +3271,10 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
             }
         }
 
+        boolean customize = (roomChatMessage.getHabbo().getHabboInfo().getRank().hasPrefix() || roomChatMessage.getHabbo().getHabboInfo().getColorId() != 0 || roomChatMessage.getHabbo().getHabboInfo().getIconId() != 0 || roomChatMessage.getHabbo().getHabboInfo().getBackgroundId() != 0);
+
         if(prefixMessage == null) {
-            prefixMessage = roomChatMessage.getHabbo().getHabboInfo().getRank().hasPrefix() ? new RoomUserNameChangedComposer(habbo, true).compose() : null;
+            prefixMessage =  customize ? new RoomUserNameChangedComposer(habbo, true).compose() : null;
         }
         ServerMessage clearPrefixMessage = prefixMessage != null ? new RoomUserNameChangedComposer(habbo).compose() : null;
 

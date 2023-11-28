@@ -3,8 +3,12 @@ package com.eu.habbo.habbohotel.catalog;
 import com.eu.habbo.Emulator;
 import com.eu.habbo.habbohotel.achievements.AchievementManager;
 import com.eu.habbo.habbohotel.bots.Bot;
-import com.eu.habbo.habbohotel.campaign.calendar.CalendarRewardObject;
+import com.eu.habbo.habbohotel.catalog.banner.BannerItem;
+import com.eu.habbo.habbohotel.catalog.banner.BannerItems;
+import com.eu.habbo.habbohotel.catalog.customize.CustomizeItems;
 import com.eu.habbo.habbohotel.catalog.layouts.*;
+import com.eu.habbo.habbohotel.customize.Username.ColorName;
+import com.eu.habbo.habbohotel.customize.banner.Banner;
 import com.eu.habbo.habbohotel.gameclients.GameClient;
 import com.eu.habbo.habbohotel.guilds.Guild;
 import com.eu.habbo.habbohotel.items.FurnitureType;
@@ -19,7 +23,6 @@ import com.eu.habbo.habbohotel.users.HabboBadge;
 import com.eu.habbo.habbohotel.users.HabboGender;
 import com.eu.habbo.habbohotel.users.HabboItem;
 import com.eu.habbo.messages.outgoing.catalog.*;
-import com.eu.habbo.messages.outgoing.events.calendar.AdventCalendarProductComposer;
 import com.eu.habbo.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import com.eu.habbo.messages.outgoing.generic.alerts.BubbleAlertKeys;
 import com.eu.habbo.messages.outgoing.inventory.AddBotComposer;
@@ -28,8 +31,6 @@ import com.eu.habbo.messages.outgoing.inventory.AddPetComposer;
 import com.eu.habbo.messages.outgoing.inventory.InventoryRefreshComposer;
 import com.eu.habbo.messages.outgoing.modtool.ModToolIssueHandledComposer;
 import com.eu.habbo.messages.outgoing.users.AddUserBadgeComposer;
-import com.eu.habbo.messages.outgoing.users.UserCreditsComposer;
-import com.eu.habbo.messages.outgoing.users.UserPointsComposer;
 import com.eu.habbo.plugin.events.emulator.EmulatorLoadCatalogManagerEvent;
 import com.eu.habbo.plugin.events.users.catalog.UserCatalogFurnitureBoughtEvent;
 import com.eu.habbo.plugin.events.users.catalog.UserCatalogItemPurchasedEvent;
@@ -183,6 +184,21 @@ public class CatalogManager {
                     case collector_park:
                         this.put(layout.name().toLowerCase(), CollectorParkLayout.class);
                         break;
+                    case banners:
+                        this.put(layout.name().toLowerCase(), BannersLayout.class);
+                        break;
+                    case colors_name:
+                        this.put(layout.name().toLowerCase(), ColorsNameLayout.class);
+                        break;
+                    case icons_name:
+                        this.put(layout.name().toLowerCase(), IconsNameLayout.class);
+                        break;
+                    case backgrounds_name:
+                        this.put(layout.name().toLowerCase(), BackgroundNameLayout.class);
+                        break;
+                    case border_name:
+                        this.put(layout.name().toLowerCase(), BorderNameLayout.class);
+                        break;
                     case default_3x3:
                     default:
                         this.put("default_3x3", Default_3x3Layout.class);
@@ -207,7 +223,8 @@ public class CatalogManager {
     public final Item ecotronItem;
     public final THashMap<Integer, CatalogLimitedConfiguration> limitedNumbers;
     private final List<Voucher> vouchers;
-
+    private final THashMap<Integer, BannerItems> offerBanners;
+    private final CustomizeItems offerCustomizes;
     public CatalogManager() {
         long millis = System.currentTimeMillis();
         this.catalogPages = TCollections.synchronizedMap(new TIntObjectHashMap<>());
@@ -222,6 +239,9 @@ public class CatalogManager {
         this.offerDefs = new TIntIntHashMap();
         this.vouchers = new ArrayList<>();
         this.limitedNumbers = new THashMap<>();
+        this.offerBanners = new THashMap<>();
+
+        this.offerCustomizes = new CustomizeItems();
 
         this.initialize();
 
@@ -244,6 +264,9 @@ public class CatalogManager {
         this.loadClothing();
         this.loadRecycler();
         this.loadGiftWrappers();
+        this.loadOfferBanners();
+
+        this.offerCustomizes.loadOfferCustomize();
     }
 
     private synchronized void loadLimitedNumbers() {
@@ -492,6 +515,33 @@ public class CatalogManager {
                     LOGGER.error("Caught SQL exception", e);
                 }
             }
+        }
+    }
+
+    public void loadOfferBanners() {
+        synchronized (this.offerBanners) {
+                this.offerBanners.clear();
+
+                try (Connection connection = Emulator.getDatabase().getDataSource().getConnection(); Statement statement = connection.createStatement();
+                     ResultSet set = statement.executeQuery("SELECT * FROM catalog_banners ORDER BY id")) {
+                    while (set.next()) {
+                        Banner banner = Emulator.getGameEnvironment().getCustomizeManager().getBanner(set.getInt("banner_id"));
+                        int pageId = set.getInt("page_id");
+
+                        if(banner != null){
+                            BannerItems bannerItems = (BannerItems) this.offerBanners.get(pageId);
+
+                            if(bannerItems == null){
+                                this.offerBanners.put(pageId, new BannerItems(set, banner));
+                            }else {
+                                bannerItems.addBannerItem(set, banner);
+                            }
+
+                        }
+                    }
+                } catch (SQLException e) {
+                    LOGGER.error("Caught SQL exception", e);
+                }
         }
     }
 
@@ -1188,5 +1238,26 @@ public class CatalogManager {
         int totalDiscountedItems = (basicDiscount * DiscountComposer.DISCOUNT_AMOUNT_PER_BATCH) + bonusDiscount + additionalDiscounts;
 
         return Math.max(0, originalPrice * (amount - totalDiscountedItems));
+    }
+
+    public THashMap<Integer, BannerItems> getOfferBanners() {
+        return offerBanners;
+    }
+
+    public BannerItem getBannerItemId(int bannerItemId) {
+        synchronized (this.offerBanners) {
+            for (BannerItems item : this.offerBanners.values()) {
+                BannerItem i = item.getBannersItems().get(bannerItemId);
+
+                if(i != null){
+                    return i;
+                }
+            }
+        }
+        return null;
+    }
+
+    public CustomizeItems getOfferCustomizes(){
+        return this.offerCustomizes;
     }
 }

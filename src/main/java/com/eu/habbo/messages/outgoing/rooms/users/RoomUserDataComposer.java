@@ -1,5 +1,6 @@
 package com.eu.habbo.messages.outgoing.rooms.users;
 
+import com.eu.habbo.habbohotel.customize.banner.Banner;
 import com.eu.habbo.habbohotel.users.Habbo;
 import com.eu.habbo.messages.ServerMessage;
 import com.eu.habbo.messages.outgoing.MessageComposer;
@@ -20,6 +21,11 @@ public class RoomUserDataComposer extends MessageComposer {
         this.response.appendString(this.habbo.getHabboInfo().getGender().name() + "");
         this.response.appendString(this.habbo.getHabboInfo().getMotto());
         this.response.appendInt(this.habbo.getHabboStats().getAchievementScore());
+
+        //Banner
+        Banner banner = this.habbo.getHabboCustomize().getBanners().get(this.habbo.getHabboInfo().getBannerId());
+        this.response.appendString(banner != null ? banner.getBannerCode() : "banner0");
+
         return this.response;
     }
 }

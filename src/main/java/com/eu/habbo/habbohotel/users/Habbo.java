@@ -39,6 +39,7 @@ public class Habbo implements Runnable {
     private final HabboStats habboStats;
     private final Messenger messenger;
     private final HabboInventory habboInventory;
+    private final HabboCustomize habboCustomize;
     private GameClient client;
     private RoomUnit roomUnit;
     public ArrayList<String> whisperGroupUser;
@@ -55,6 +56,7 @@ public class Habbo implements Runnable {
         this.habboInfo = new HabboInfo(set);
         this.habboStats = HabboStats.load(this.habboInfo);
         this.habboInventory = new HabboInventory(this);
+        this.habboCustomize = new HabboCustomize(this.habboInfo);
 
         this.messenger = new Messenger();
         this.messenger.loadFriends(this);
@@ -522,5 +524,9 @@ public class Habbo implements Runnable {
                 .map(c -> c.setId)
                 .flatMap(c -> Arrays.stream(c).boxed())
                 .collect(Collectors.toSet());
+    }
+
+    public HabboCustomize getHabboCustomize() {
+        return habboCustomize;
     }
 }

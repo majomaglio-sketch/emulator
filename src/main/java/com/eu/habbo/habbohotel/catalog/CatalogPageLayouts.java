@@ -45,5 +45,10 @@ public enum CatalogPageLayouts {
     niko,
     mad_money,
     rooms_sales,
-    collector_park
+    collector_park,
+    banners,
+    colors_name,
+    icons_name,
+    backgrounds_name,
+    border_name
 }
